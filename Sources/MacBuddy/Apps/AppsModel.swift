@@ -32,7 +32,7 @@ final class AppsModel {
 
     var visible: [InstalledApp] {
         let cutoff = Date().addingTimeInterval(-Double(unusedDays) * 86_400)
-        return apps.filter { !onlyUnused || ($0.lastUsed ?? .distantPast) < cutoff }
+        return apps.filter { !onlyUnused || ($0.lastUsed.map { $0 < cutoff } ?? false) }
     }
 
     func scan() async {

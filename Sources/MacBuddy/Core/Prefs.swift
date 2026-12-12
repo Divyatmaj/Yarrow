@@ -26,6 +26,15 @@ enum Prefs {
         set { d.set(newValue, forKey: "staleDays") }
     }
 
+    static var menuBarShowsCPU: Bool {
+        get { d.object(forKey: "menuBarShowsCPU") as? Bool ?? true }
+        set { d.set(newValue, forKey: "menuBarShowsCPU") }
+    }
+    static var didOfferLoginItem: Bool {
+        get { d.bool(forKey: "didOfferLoginItem") }
+        set { d.set(newValue, forKey: "didOfferLoginItem") }
+    }
+
     static var supportDirectory: URL {
         let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Mac Buddy", isDirectory: true)

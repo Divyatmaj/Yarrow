@@ -99,6 +99,8 @@ enum ProcessCatalog {
         "launchd": Info(friendly: "launchd", what: "macOS's process starter.", advice: "Rarely the real cause.", category: .system),
         "StorageManagementService": storageCalc, "ApplicationsStorageExtension": storageCalc, "Storage": storageCalc,
         "Spotlight": spotlight,
+        "MenuBarAgent": Info(friendly: "macOS menu bar", what: "Draws the menu bar and its status icons.", advice: "Briefly busy when menu bar items update; if it stays high, an app's menu bar icon is redrawing constantly.", category: .system),
+        "ControlCenter": Info(friendly: "Control Center", what: "macOS's menu bar controls (Wi-Fi, sound, battery…).", advice: "Rarely a real cause.", category: .system),
         "Finder": Info(friendly: "Finder", what: "Shows files and folders.", advice: "High when previewing or calculating sizes of huge folders.", category: .system),
     ]
 

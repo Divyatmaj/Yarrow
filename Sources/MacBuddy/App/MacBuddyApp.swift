@@ -19,12 +19,16 @@ struct MacBuddyApp: App {
                 .environment(delegate.store.monitor)
                 .environment(delegate.store)
         } label: {
-            MenuBarLabel().environment(delegate.store.monitor)
+            MenuBarLabel()
+                .environment(delegate.store.monitor)
+                .environment(delegate.store)
         }
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView().environment(delegate.store.monitor)
+            SettingsView()
+                .environment(delegate.store.monitor)
+                .environment(delegate.store)
         }
     }
 }
@@ -40,6 +44,22 @@ final class AppStore {
     let apps = AppsModel()
     let startup = StartupModel()
     var section: SidebarSection = .overview
+    var autoDiagnose = false
+    var showCPUInMenuBar = Prefs.menuBarShowsCPU
+    /// Set by a view that has SwiftUI's openWindow action (the window may not exist yet).
+    var openWindowAction: (() -> Void)?
+
+    /// Brings the main window forward (re-creating it if it was closed) and shows the Dock icon.
+    func showMain(_ section: SidebarSection? = nil) {
+        if let section { self.section = section }
+        NSApp.setActivationPolicy(.regular)
+        if let w = NSApp.windows.first(where: { isMainWindow($0) }) {
+            w.makeKeyAndOrderFront(nil)
+        } else {
+            openWindowAction?()
+        }
+        NSApp.activate()
+    }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -48,9 +68,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) { SelfTest.runIfRequested() }
 
     @MainActor func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.setActivationPolicy(.regular)
-        NSApp.activate()
         store.monitor.start()
+        HotKey.handler = { [store] in store.showMain() }
+        HotKey.register()
+
+        // First run: start with the Mac, like a proper menu bar utility.
+        if !Prefs.didOfferLoginItem, Bundle.main.bundlePath.hasPrefix("/Applications") {
+            LoginItem.set(true)
+            Prefs.didOfferLoginItem = true
+        }
+
+        DevHooks.apply(store)
+
+        if LoginItem.launchedAtLogin && !DevHooks.active {
+            // Live quietly in the menu bar; the window opens from there or with the hotkey.
+            DispatchQueue.main.async {
+                NSApp.windows.first { isMainWindow($0) }?.close()
+                NSApp.setActivationPolicy(.accessory)
+            }
+        } else {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate()
+        }
+
+        // When the window closes, drop the Dock icon but keep running in the menu bar.
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+            guard let w = note.object as? NSWindow, isMainWindow(w) else { return }
+            DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) }
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

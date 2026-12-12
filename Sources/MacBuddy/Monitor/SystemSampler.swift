@@ -41,6 +41,9 @@ struct Snapshot: Sendable {
     let selfCPU: Double
     let selfMemory: Int64
     let interval: Double        // seconds since previous sample
+    let netIn: Double           // bytes/second
+    let netOut: Double
+    let batteryTempC: Double?
 }
 
 /// Samples system-wide and per-process load using cheap kernel calls (no `ps`/`top` subprocesses).
@@ -61,6 +64,9 @@ final class SystemSampler: @unchecked Sendable {
     private var prevProc: [Int32: (cpuNs: Double, writes: UInt64)] = [:]
     private var prevTime: Double = 0
     private var infoCache: [Int32: (path: String, ppid: Int32)] = [:]
+    private var prevNet: (rx: UInt64, tx: UInt64)?
+    private var battery: SystemInfo.Battery?
+    private var batteryReadAt: Double = 0
 
     var onSnapshot: ((Snapshot) -> Void)?
 
@@ -88,6 +94,17 @@ final class SystemSampler: @unchecked Sendable {
         let mem = memory()
         let power = powerState()
         let (procs, apps, selfUsage) = processes(dt: dt)
+        let net = SystemInfo.networkBytes()
+        var netIn = 0.0, netOut = 0.0
+        if let p = prevNet, dt > 0, net.rx >= p.rx, net.tx >= p.tx {
+            netIn = Double(net.rx - p.rx) / dt
+            netOut = Double(net.tx - p.tx) / dt
+        }
+        prevNet = net
+        if now - batteryReadAt > 60 || batteryReadAt == 0 {   // battery data changes slowly
+            battery = SystemInfo.battery()
+            batteryReadAt = now
+        }
 
         let snap = Snapshot(
             date: Date(), cpuTotal: user + sys, cpuUser: user, cpuSystem: sys,
@@ -96,7 +113,7 @@ final class SystemSampler: @unchecked Sendable {
             thermal: ProcessInfo.processInfo.thermalState,
             onBattery: power.onBattery, charging: power.charging, batteryPercent: power.percent,
             processes: procs, apps: apps, selfCPU: selfUsage.cpu, selfMemory: selfUsage.memory,
-            interval: dt)
+            interval: dt, netIn: netIn, netOut: netOut, batteryTempC: battery?.temperatureC)
         if dt > 0 { onSnapshot?(snap) }
     }
 

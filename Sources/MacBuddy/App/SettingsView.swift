@@ -2,12 +2,25 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(MonitorModel.self) private var monitor
+    @Environment(AppStore.self) private var store
+    @State private var atLogin = LoginItem.isEnabled
+    @State private var loginError: String?
     @State private var gentle = Prefs.gentleScanning
     @State private var notify = Prefs.notificationsEnabled
     @State private var interval = Prefs.sampleInterval
 
     var body: some View {
         Form {
+            Section("General") {
+                Toggle("Open Mac Buddy when I log in", isOn: $atLogin)
+                    .onChange(of: atLogin) { loginError = LoginItem.set(atLogin); atLogin = LoginItem.isEnabled }
+                if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
+                Toggle("Show CPU usage next to the menu bar icon", isOn: Binding(
+                    get: { store.showCPUInMenuBar },
+                    set: { store.showCPUInMenuBar = $0; Prefs.menuBarShowsCPU = $0 }))
+                LabeledContent("Open Mac Buddy from anywhere", value: HotKey.display)
+                Text("At login Mac Buddy starts quietly in the menu bar. Closing the window keeps it there.").font(.caption).foregroundStyle(.secondary)
+            }
             Section("Scanning") {
                 Toggle("Gentle scanning (use low-power cores only)", isOn: $gentle)
                     .onChange(of: gentle) { Prefs.gentleScanning = gentle }

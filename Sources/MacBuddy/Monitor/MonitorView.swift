@@ -24,6 +24,7 @@ extension ProcessInfo.ThermalState {
 
 struct MonitorView: View {
     @Environment(MonitorModel.self) private var monitor
+    @Environment(AppStore.self) private var store
     @State private var diagnosis: MonitorModel.Diagnosis?
     @State private var openIncident: Incident.ID?
 
@@ -44,6 +45,8 @@ struct MonitorView: View {
             }
             .padding(24)
         }
+        .onAppear { if store.autoDiagnose { store.autoDiagnose = false; diagnosis = monitor.diagnoseNow() } }
+        .onChange(of: store.autoDiagnose) { if store.autoDiagnose { store.autoDiagnose = false; diagnosis = monitor.diagnoseNow() } }
     }
 
     private func stats(_ s: Snapshot) -> some View {

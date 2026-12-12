@@ -37,8 +37,12 @@ struct AppsView: View {
                 }
                 TableColumn("Size", value: \.size) { a in Text(Format.bytes(a.size)).monospacedDigit() }.width(90)
                 TableColumn("Last opened") { a in
-                    let stale = (a.lastUsed ?? .distantPast) < Date().addingTimeInterval(-90 * 86_400)
-                    Text(Format.ago(a.lastUsed)).foregroundStyle(stale ? .orange : .primary)
+                    if let used = a.lastUsed {
+                        Text(Format.ago(used)).foregroundStyle(used < Date().addingTimeInterval(-90 * 86_400) ? .orange : .primary)
+                    } else {
+                        Text("No record").foregroundStyle(.secondary)
+                            .help("macOS hasn't recorded when this app was last opened (common for apps that update themselves).")
+                    }
                 }.width(140)
                 TableColumn("") { a in
                     HStack {
