@@ -1,0 +1,53 @@
+# Mac Buddy
+
+A native macOS app that keeps your Mac tidy **and tells you why it misbehaves**. It suggests what's safe to delete, finds space hogs and duplicates, uninstalls apps cleanly, and watches quietly from the menu bar. When the Mac gets hot, freezes or slows down, Mac Buddy records the cause in plain English.
+
+It's built to be the opposite of a resource hog. Measured on an M4 MacBook Pro, the monitor uses about **0.3% CPU and 12 MB of memory**. Scans run on the low-power efficiency cores with throttled disk access.
+
+## Features
+
+| | |
+|---|---|
+| **Overview** | Disk usage, live health and recommendations. For example, it warns about code projects syncing to iCloud and a bloated Docker disk image. |
+| **Smart Cleanup** | App caches, Xcode build data, developer package caches (npm, pnpm, Yarn, pip, uv, Homebrew, CocoaPods, Gradle, Cargo, Go, Bun, Electron, React Native), `node_modules` in projects idle for 30+ days, old logs, old installers, Mail downloads, device backups and the Trash. Every item is labelled *Safe* or *Review*. Caches of running apps and of macOS itself are never touched. |
+| **Space Explorer** | Drill into any folder, sorted by size, with a chart. |
+| **Large & Old Files** | Big files with the date they were last used, filtered by size and age. |
+| **Duplicates** | Finds byte-identical files in three stages: same size, then a hash of the first and last 64 KB, then a full SHA-256 hash. It never deletes every copy, and it prefers to keep the original rather than the copy in Downloads. Hard links are ignored. |
+| **Apps** | Size and last-opened date for every app, plus an uninstaller that also finds leftovers in `~/Library`. |
+| **Startup Items** | Launch agents and daemons, with broken ones (pointing to deleted apps) flagged. Per-user items can be removed in one click. |
+| **Health & Heat** | Live CPU, memory, temperature state and the busiest apps, grouped by app (all of Chrome's helpers count as "Google Chrome"). The **Diagnose** button explains what's slowing the Mac down right now. |
+| **Incident log + notifications** | Detects overheating, **system freezes** (the monitor's own timer gets starved), sustained heavy load, runaway apps, memory pressure and heavy disk writing. Each incident names the culprits, explains what they do and what to do about them, and cross-checks causes, e.g. "iCloud is syncing while Xcode is open". |
+| **Cleanup History** | Everything that was removed, with its size and the reason. |
+
+**Safety:** everything goes to the **Trash** by default, so any mistake can be undone in Finder. Only emptying the Trash itself is permanent, and it is never pre-selected.
+
+## Build & run
+
+Requires macOS 14+ and Xcode Command Line Tools (Swift 6).
+
+```sh
+./scripts/build-app.sh            # builds build/Mac Buddy.app
+./scripts/build-app.sh --install  # …and copies it to /Applications
+```
+
+For development: `swift run` (notifications need the bundled app).
+Headless check of the engines (deletes nothing): `.build/release/MacBuddy --selftest`.
+
+**Tip:** grant Full Disk Access (System Settings › Privacy & Security) so Mac Buddy can measure protected folders such as Mail.
+
+## Layout
+
+```
+Sources/MacBuddy/
+  App/       app shell, overview, recommendations, menu bar, settings, history, self-test
+  Core/      fts-based disk walker, safe file actions, prefs, shared UI components
+  Cleanup/   junk rules + Smart Cleanup
+  Explorer/  Space Explorer
+  Files/     large/old files, duplicates
+  Apps/      app list + uninstaller
+  Startup/   launch agents/daemons
+  Monitor/   sampler, process catalog, incident detection, Health & Heat UI
+scripts/     build-app.sh, make-icon.swift
+```
+
+Data (incident log, cleanup history) lives in `~/Library/Application Support/Mac Buddy/`.
