@@ -45,6 +45,8 @@ final class AppStore {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor let store = AppStore()
 
+    func applicationWillFinishLaunching(_ notification: Notification) { SelfTest.runIfRequested() }
+
     @MainActor func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()

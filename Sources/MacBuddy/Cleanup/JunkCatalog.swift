@@ -51,7 +51,7 @@ enum JunkCatalog {
     /// Cache folders claimed by a more specific rule, so they're not counted twice.
     static let devCacheNames: Set<String> = [
         "Homebrew", "pip", "Yarn", "CocoaPods", "org.swift.swiftpm", "com.apple.dt.Xcode",
-        "node-gyp", "ms-playwright", "pnpm", "uv", "bun"
+        "node-gyp", "ms-playwright", "pnpm", "uv", "bun", "electron", "ReactNative", "cargo-xwin", "dotslash"
     ]
 
     // MARK: rules (order matters: earlier rules win when paths overlap)
@@ -76,13 +76,14 @@ enum JunkCatalog {
             children(home.sub("Library/Developer/Xcode/Archives"), olderThanDays: 60)
         },
         JunkRule(id: "devCaches", title: "Developer package caches",
-                 detail: "Download caches for npm, Yarn, pnpm, pip, uv, Homebrew, CocoaPods, Gradle, Cargo, Go, Bun and SwiftPM. Packages are re-downloaded when a project needs them.",
+                 detail: "Download caches for npm, Yarn, pnpm, pip, uv, Homebrew, CocoaPods, Gradle, Cargo, Go, Bun, SwiftPM, Electron and React Native. Packages are re-downloaded when a project needs them.",
                  icon: "shippingbox", safety: .safe) { _ in
             existing([".npm/_cacache", "Library/Caches/Yarn", "Library/pnpm/store", "Library/Caches/pnpm",
                       "Library/Caches/pip", ".cache/pip", ".cache/uv", "Library/Caches/uv",
                       "Library/Caches/Homebrew", "Library/Caches/CocoaPods", ".gradle/caches",
                       ".cargo/registry/cache", "go/pkg/mod/cache/download", ".bun/install/cache",
-                      "Library/Caches/org.swift.swiftpm", "Library/Caches/node-gyp", "Library/Caches/ms-playwright"])
+                      "Library/Caches/org.swift.swiftpm", "Library/Caches/node-gyp", "Library/Caches/ms-playwright",
+                      "Library/Caches/electron", "Library/Caches/ReactNative", "Library/Caches/cargo-xwin", "Library/Caches/dotslash"])
         },
         JunkRule(id: "nodeModules", title: "node_modules in idle projects",
                  detail: "Dependency folders inside JavaScript projects you haven't touched for 30+ days. Run `npm install` to bring them back when you return to a project.",

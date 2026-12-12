@@ -67,6 +67,12 @@ enum ProcessCatalog {
         advice: "File watchers on huge folders (node_modules) burn CPU. Stop dev servers you aren't using.",
         category: .script)
 
+    private static let storageCalc = Info(
+        friendly: "macOS storage calculation",
+        what: "System Settings › Storage measuring how much space apps, documents and system data use.",
+        advice: "Runs while the Storage page (or 'About This Mac › Storage') is open. Close it once the bars appear.",
+        category: .system)
+
     private static let table: [String: Info] = [
         "bird": iCloud, "cloudd": iCloud, "fileproviderd": iCloud, "FileProvider": iCloud,
         "CloudDocsDaemon": iCloud, "nsurlsessiond": Info(friendly: "Background downloads", what: "Handles background network transfers for apps and iCloud.", advice: "Usually a sync or update downloading. It finishes on its own.", category: .iCloud),
@@ -91,11 +97,14 @@ enum ProcessCatalog {
         "com.docker.virtualization": Info(friendly: "Docker", what: "Docker's virtual machine.", advice: "Quit Docker Desktop when you don't need it.", category: .docker),
         "qemu-system-aarch64": Info(friendly: "Virtual machine", what: "An emulated computer (Docker/UTM/Android emulator).", advice: "VMs use a lot of CPU; shut down ones you aren't using.", category: .docker),
         "launchd": Info(friendly: "launchd", what: "macOS's process starter.", advice: "Rarely the real cause.", category: .system),
+        "StorageManagementService": storageCalc, "ApplicationsStorageExtension": storageCalc, "Storage": storageCalc,
         "Spotlight": spotlight,
         "Finder": Info(friendly: "Finder", what: "Shows files and folders.", advice: "High when previewing or calculating sizes of huge folders.", category: .system),
     ]
 
     private static let prefixes: [(String, Info)] = [
+        ("com.apple.CloudDocs", iCloud),
+        ("com.apple.FileProvider", iCloud),
         ("mdworker", spotlight),
         ("python3.", python),
         ("Google Chrome Helper", Info(friendly: "Google Chrome", what: "Chrome tabs and extensions.", advice: "Each tab is its own process. Close heavy tabs (video, web apps) or use Chrome's Memory Saver.", category: .browser)),

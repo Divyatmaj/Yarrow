@@ -259,7 +259,7 @@ final class SystemSampler: @unchecked Sendable {
     /// folder it runs from, or the app that launched it (walking up parent processes).
     private func describe(_ pid: Int32) -> (name: String, path: String, group: String) {
         let (path, _) = pathAndParent(pid)
-        let name = (path as NSString).lastPathComponent
+        let name = Self.displayName(forExecutable: path)
         if let app = Self.appName(in: path) { return (name, path, app) }
         if let r = path.range(of: "/Library/Application Support/") {
             let rest = path[r.upperBound...]
@@ -277,6 +277,18 @@ final class SystemSampler: @unchecked Sendable {
             cur = parent
         }
         return (name, path, ProcessCatalog.lookup(name)?.friendly ?? name)
+    }
+
+    /// Tools installed as ".../claude/versions/2.1.337" get named after the tool, not the version.
+    static func displayName(forExecutable path: String) -> String {
+        let parts = path.split(separator: "/").map(String.init)
+        guard let last = parts.last else { return path }
+        let looksLikeVersion = last.allSatisfy { $0.isNumber || $0 == "." || $0 == "-" } && last.contains(where: \.isNumber)
+        guard looksLikeVersion else { return last }
+        let generic: Set<String> = ["versions", "bin", "current", "libexec"]
+        return parts.dropLast().reversed().first { comp in
+            !generic.contains(comp) && !comp.allSatisfy { $0.isNumber || $0 == "." || $0 == "-" }
+        }.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? last
     }
 
     /// "/Applications/Google Chrome.app/Contents/…/Helper" → "Google Chrome" (outermost bundle wins).
