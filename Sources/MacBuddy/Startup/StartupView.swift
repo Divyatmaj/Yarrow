@@ -24,7 +24,7 @@ struct StartupView: View {
                     Card {
                         HStack(alignment: .top, spacing: 12) {
                             Image(systemName: item.isBroken ? "exclamationmark.triangle.fill" : (item.keepAlive ? "infinity.circle" : "power.circle"))
-                                .font(.title2).foregroundStyle(item.isBroken ? .orange : .accentColor)
+                                .font(.title2).foregroundStyle(item.isBroken ? .orange : .brand)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(item.label).font(.headline)
                                 Text(item.program ?? "—").font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)

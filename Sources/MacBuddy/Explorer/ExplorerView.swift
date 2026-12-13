@@ -53,7 +53,7 @@ struct ExplorerView: View {
         let maxSize = Double(model.nodes.first?.size ?? 1)
         return List(model.nodes) { node in
             HStack(spacing: 10) {
-                Image(systemName: node.isDirectory ? "folder.fill" : "doc").foregroundStyle(node.isDirectory ? Color.accentColor : .secondary)
+                Image(systemName: node.isDirectory ? "folder.fill" : "doc").foregroundStyle(node.isDirectory ? Color.brand : .secondary)
                     .frame(width: 20)
                 Text(node.name).lineLimit(1).truncationMode(.middle).frame(minWidth: 180, alignment: .leading)
                 if let s = node.size {

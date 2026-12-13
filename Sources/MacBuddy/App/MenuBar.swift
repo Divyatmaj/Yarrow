@@ -86,17 +86,17 @@ struct MenuBarPanel: View {
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 7) {
             GridRow {
                 Label("CPU", systemImage: "cpu").foregroundStyle(.secondary)
-                ShareBar(fraction: s.cpuTotal / 100, tint: s.cpuTotal > 75 ? .orange : .accentColor)
+                ShareBar(fraction: s.cpuTotal / 100, tint: s.cpuTotal > 75 ? .orange : .brand)
                 Text(Format.percent(s.cpuTotal)).monospacedDigit().gridColumnAlignment(.trailing)
             }
             GridRow {
                 Label("Memory", systemImage: "memorychip").foregroundStyle(.secondary)
-                ShareBar(fraction: Double(s.memUsed) / Double(max(1, s.memTotal)), tint: s.memPressure >= 2 ? .orange : .accentColor)
-                Text("\(Format.bytes(s.memUsed))").monospacedDigit()
+                ShareBar(fraction: Double(s.memUsed) / Double(max(1, s.memTotal)), tint: s.memPressure >= 2 ? .orange : .brand)
+                Text("\(Format.memory(s.memUsed))").monospacedDigit()
             }
             GridRow {
                 Label("Disk", systemImage: "internaldrive").foregroundStyle(.secondary)
-                ShareBar(fraction: Double(disk.used) / Double(max(1, disk.total)), tint: disk.available < 20_000_000_000 ? .orange : .accentColor)
+                ShareBar(fraction: Double(disk.used) / Double(max(1, disk.total)), tint: disk.available < 20_000_000_000 ? .orange : .brand)
                 Text("\(Format.bytes(disk.available)) free").monospacedDigit()
             }
             if let pct = s.batteryPercent {
@@ -132,7 +132,7 @@ struct MenuBarPanel: View {
                 HStack {
                     Text(a.group).lineLimit(1)
                     Spacer()
-                    Text(Format.bytes(a.memory)).font(.caption).foregroundStyle(.tertiary)
+                    Text(Format.memory(a.memory)).font(.caption).foregroundStyle(.tertiary)
                     Text(Format.percent(a.cpu)).monospacedDigit().foregroundStyle(a.cpu > 100 ? .orange : .secondary)
                         .frame(width: 50, alignment: .trailing)
                 }
@@ -161,14 +161,14 @@ struct MenuBarPanel: View {
 
     private var footer: some View {
         HStack {
-            Button("Open Mac Buddy") { store.showMain() }
+            Button("Open Yarrow") { store.showMain() }
             Text(HotKey.display).font(.caption).foregroundStyle(.tertiary)
             Spacer()
             if let s = monitor.latest {
                 Text("uses \(Format.percent(s.selfCPU, digits: 1)) CPU").font(.caption2).foregroundStyle(.tertiary)
             }
             SettingsLink { Image(systemName: "gearshape") }.buttonStyle(.borderless)
-            Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }.buttonStyle(.borderless).help("Quit Mac Buddy")
+            Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }.buttonStyle(.borderless).help("Quit Yarrow")
         }
     }
 

@@ -5,8 +5,9 @@ struct MacBuddyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        Window("Mac Buddy", id: "main") {
+        Window("Yarrow", id: "main") {
             RootView()
+                .tint(.brandRed)
                 .environment(delegate.store.monitor)
                 .environment(delegate.store.cleanup)
                 .environment(delegate.store)
@@ -16,6 +17,7 @@ struct MacBuddyApp: App {
 
         MenuBarExtra {
             MenuBarPanel()
+                .tint(.brandRed)
                 .environment(delegate.store.monitor)
                 .environment(delegate.store)
         } label: {
@@ -147,6 +149,12 @@ struct RootView: View {
         @Bindable var store = store
         NavigationSplitView {
             List(selection: $store.section) {
+                HStack(spacing: 10) {
+                    SpiderMark().scaleEffect(0.34).frame(width: 34, height: 34)
+                    Text("Yarrow").font(.title3.weight(.bold))
+                }
+                .padding(.vertical, 4)
+                .selectionDisabled()
                 Section("Storage") {
                     ForEach([SidebarSection.overview, .cleanup, .explorer, .largeFiles, .duplicates, .apps]) { s in
                         Label(s.title, systemImage: s.icon).tag(s)

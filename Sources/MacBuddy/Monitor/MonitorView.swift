@@ -51,15 +51,15 @@ struct MonitorView: View {
 
     private func stats(_ s: Snapshot) -> some View {
         HStack(spacing: 12) {
-            StatTile(title: "CPU", value: Format.percent(s.cpuTotal), caption: "\(ProcessInfo.processInfo.activeProcessorCount) cores", tint: s.cpuTotal > 75 ? .orange : .accentColor)
-            StatTile(title: "Memory", value: Format.bytes(s.memUsed),
-                     caption: "of \(Format.bytes(s.memTotal))" + (s.swapUsed > 0 ? " · \(Format.bytes(s.swapUsed)) swap" : ""),
-                     tint: s.memPressure >= 2 ? .orange : .accentColor)
+            StatTile(title: "CPU", value: Format.percent(s.cpuTotal), caption: "\(ProcessInfo.processInfo.activeProcessorCount) cores", tint: s.cpuTotal > 75 ? .orange : .brand)
+            StatTile(title: "Memory", value: Format.memory(s.memUsed),
+                     caption: "of \(Format.memory(s.memTotal))" + (s.swapUsed > 0 ? " · \(Format.memory(s.swapUsed)) swap" : ""),
+                     tint: s.memPressure >= 2 ? .orange : .brand)
             StatTile(title: "Temperature", value: s.thermal.label, caption: s.thermal == .nominal ? "No throttling" : "macOS is managing heat", tint: s.thermal.color)
             StatTile(title: "Power", value: s.batteryPercent.map { "\($0)%" } ?? "AC",
                      caption: s.charging ? "Charging" : (s.onBattery ? "On battery" : "Plugged in"))
-            StatTile(title: "Mac Buddy itself", value: Format.percent(s.selfCPU, digits: 1),
-                     caption: Format.bytes(s.selfMemory) + " memory", tint: .secondary)
+            StatTile(title: "Yarrow itself", value: Format.percent(s.selfCPU, digits: 1),
+                     caption: Format.memory(s.selfMemory) + " memory", tint: .secondary)
         }
     }
 
@@ -69,9 +69,9 @@ struct MonitorView: View {
                 Text("CPU — last 10 minutes").font(.headline)
                 Chart(monitor.history, id: \.date) { s in
                     AreaMark(x: .value("Time", s.date), y: .value("CPU", s.cpuTotal))
-                        .foregroundStyle(Color.accentColor.opacity(0.25).gradient)
+                        .foregroundStyle(Color.brand.opacity(0.25).gradient)
                     LineMark(x: .value("Time", s.date), y: .value("CPU", s.cpuTotal))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.brand)
                 }
                 .chartYScale(domain: 0...100)
                 .chartYAxis { AxisMarks(values: [0, 50, 100]) { v in AxisGridLine(); AxisValueLabel { Text("\(v.as(Int.self) ?? 0)%") } } }
@@ -111,9 +111,9 @@ struct MonitorView: View {
                             Text(info.what).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         .frame(width: 320, alignment: .leading)
-                        ShareBar(fraction: a.cpu / maxCPU, tint: a.cpu > 100 ? .orange : .accentColor)
+                        ShareBar(fraction: a.cpu / maxCPU, tint: a.cpu > 100 ? .orange : .brand)
                         Text(Format.percent(a.cpu)).font(.callout.monospacedDigit()).frame(width: 60, alignment: .trailing)
-                        Text(Format.bytes(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 70, alignment: .trailing)
+                        Text(Format.memory(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 70, alignment: .trailing)
                     }
                     .help(info.advice)
                 }
@@ -129,7 +129,7 @@ struct MonitorView: View {
                 if !monitor.incidents.isEmpty { Button("Clear history") { monitor.clearIncidents() }.buttonStyle(.link) }
             }
             if monitor.incidents.isEmpty {
-                Text("No heat, freezes or overloads recorded yet. Mac Buddy keeps watching quietly in the menu bar and will explain anything that happens.")
+                Text("No heat, freezes or overloads recorded yet. Yarrow keeps watching quietly in the menu bar and will explain anything that happens.")
                     .foregroundStyle(.secondary)
             }
             ForEach(monitor.incidents) { inc in
@@ -149,7 +149,7 @@ struct CulpritRow: View {
                 Text(culprit.name).font(.callout.weight(.semibold))
                 Spacer()
                 if culprit.cpu > 0 { Text("\(Int(culprit.cpu))% CPU").font(.caption.monospacedDigit()) }
-                if culprit.memory > 0 { Text(Format.bytes(culprit.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
+                if culprit.memory > 0 { Text(Format.memory(culprit.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
                 if culprit.writes > 100_000_000 { Text("wrote \(Format.bytes(culprit.writes))").font(.caption).foregroundStyle(.secondary) }
             }
             Text(culprit.what).font(.caption).foregroundStyle(.secondary)

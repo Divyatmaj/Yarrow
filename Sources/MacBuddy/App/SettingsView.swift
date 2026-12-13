@@ -12,14 +12,14 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("General") {
-                Toggle("Open Mac Buddy when I log in", isOn: $atLogin)
+                Toggle("Open Yarrow when I log in", isOn: $atLogin)
                     .onChange(of: atLogin) { loginError = LoginItem.set(atLogin); atLogin = LoginItem.isEnabled }
                 if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
                 Toggle("Show CPU usage next to the menu bar icon", isOn: Binding(
                     get: { store.showCPUInMenuBar },
                     set: { store.showCPUInMenuBar = $0; Prefs.menuBarShowsCPU = $0 }))
-                LabeledContent("Open Mac Buddy from anywhere", value: HotKey.display)
-                Text("At login Mac Buddy starts quietly in the menu bar. Closing the window keeps it there.").font(.caption).foregroundStyle(.secondary)
+                LabeledContent("Open Yarrow from anywhere", value: HotKey.display)
+                Text("At login Yarrow starts quietly in the menu bar. Closing the window keeps it there.").font(.caption).foregroundStyle(.secondary)
             }
             Section("Scanning") {
                 Toggle("Gentle scanning (use low-power cores only)", isOn: $gentle)
@@ -36,7 +36,7 @@ struct SettingsView: View {
                 Text("Each check takes a few milliseconds. Longer intervals use even less energy.").font(.caption).foregroundStyle(.secondary)
             }
             Section("Data") {
-                Button("Show Mac Buddy's data folder") { FileActions.reveal(Prefs.supportDirectory) }
+                Button("Show Yarrow's data folder") { FileActions.reveal(Prefs.supportDirectory) }
             }
         }
         .formStyle(.grouped)

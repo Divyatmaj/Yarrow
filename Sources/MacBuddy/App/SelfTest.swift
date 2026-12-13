@@ -16,12 +16,12 @@ enum SelfTest {
         sampler.stop()
         if let s = snaps.last {
             print(String(format: "CPU %.1f%%  mem %@ / %@  pressure %d  thermal %@  battery %@",
-                         s.cpuTotal, Format.bytes(s.memUsed), Format.bytes(s.memTotal), s.memPressure,
+                         s.cpuTotal, Format.memory(s.memUsed), Format.memory(s.memTotal), s.memPressure,
                          "\(s.thermal.rawValue)", s.batteryPercent.map { "\($0)%" } ?? "n/a"))
             for a in s.apps.prefix(8) {
-                print(String(format: "  %-40@ %6.1f%%  %@  (%d procs: %@)", a.group as NSString, a.cpu, Format.bytes(a.memory), a.processCount, a.sampleNames.joined(separator: ", ")))
+                print(String(format: "  %-40@ %6.1f%%  %@  (%d procs: %@)", a.group as NSString, a.cpu, Format.memory(a.memory), a.processCount, a.sampleNames.joined(separator: ", ")))
             }
-            print(String(format: "  self: %.2f%% CPU, %@", s.selfCPU, Format.bytes(s.selfMemory)))
+            print(String(format: "  self: %.2f%% CPU, %@", s.selfCPU, Format.memory(s.selfMemory)))
         } else { print("  no samples!") }
 
         print("\n== Cleanup rules ==")
