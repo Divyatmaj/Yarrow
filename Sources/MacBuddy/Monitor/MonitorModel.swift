@@ -129,9 +129,9 @@ final class MonitorModel {
             for snap in w5 { for a in snap.apps { writes[a.group, default: (0, a.sampleNames)].0 += a.writeRate * snap.interval } }
             if let (name, v) = writes.max(by: { $0.value.0 < $1.value.0 }), v.0 > 3e9 {
                 let info = ProcessCatalog.explain(group: name, names: v.1)
-                fire(.disk, title: "\(name) wrote \(Format.bytes(Int64(v.0))) to disk in 5 minutes",
+                fire(.disk, title: "\(name) wrote \(Format.bytes(Format.wholeBytes(v.0))) to disk in 5 minutes",
                      summary: "Constant disk writing keeps the SSD and CPU busy and can trigger iCloud and Spotlight work too.",
-                     culprits: [Culprit(name: name, cpu: 0, memory: 0, writes: Int64(v.0), what: info.what, advice: info.advice)],
+                     culprits: [Culprit(name: name, cpu: 0, memory: 0, writes: Format.wholeBytes(v.0), what: info.what, advice: info.advice)],
                      context: [], cooldown: 1800, notify: false)
             }
         }
@@ -172,7 +172,7 @@ final class MonitorModel {
             .prefix(limit)
             .map { e in
                 let info = ProcessCatalog.explain(group: e.key, names: e.names)
-                return Culprit(name: e.key, cpu: e.cpu, memory: e.mem, writes: Int64(e.writes), what: info.what, advice: info.advice)
+                return Culprit(name: e.key, cpu: e.cpu, memory: e.mem, writes: Format.wholeBytes(e.writes), what: info.what, advice: info.advice)
             }
     }
 

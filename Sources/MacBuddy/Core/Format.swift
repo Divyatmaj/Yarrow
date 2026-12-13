@@ -17,6 +17,9 @@ enum Format {
         ByteCountFormatter.string(fromByteCount: max(0, value), countStyle: .memory)
     }
 
+    /// Bytes from a calculation. Unlike Int64(), never crashes on a value that doesn't fit.
+    static func wholeBytes(_ value: Double) -> Int64 { Int64(exactly: value.rounded()) ?? 0 }
+
     static func percent(_ value: Double, digits: Int = 0) -> String {
         String(format: "%.\(digits)f%%", value)
     }

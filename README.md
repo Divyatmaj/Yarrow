@@ -1,4 +1,4 @@
-<img src="Resources/logo.svg" width="96" alt="">
+<img src="assets/yarrow-logo.png" width="104" alt="Yarrow logo: a pixel cat with one big eye">
 
 # Yarrow
 
@@ -43,6 +43,12 @@ Headless check of the engines (deletes nothing): `.build/release/MacBuddy --self
 
 Tests: `./scripts/test.sh`. In views, use `@ViewState` instead of `@State`, so the app keeps building without full Xcode.
 
+## Updates
+
+Yarrow checks this repo's releases every few hours. When there's a newer one it sends a notification and shows **Update now** in the sidebar; one click downloads it, swaps the app and reopens it. You can turn the checks off in Settings. Version 0.1.0 doesn't have this, so it has to be replaced by hand once.
+
+To make a release, run `./scripts/release.sh 0.2.0 notes.md`, and add `--publish` to put it on GitHub. Updates are signed with a private key that isn't in this repo, and the app refuses to install anything else. A release without a signature still shows up, but only as a link.
+
 ## About the numbers
 
 macOS only gives exact per-process figures for your own processes. For the rest, such as WindowServer, Yarrow asks Apple's `ps` and `top`, so their memory is rounded and their disk use isn't shown. Apple doesn't document the temperature, fan and power sensors. The values are what the sensors report, but which part of the chip each belongs to is worked out from its name.
@@ -61,7 +67,7 @@ Sources/MacBuddy/
   Apps/      app list + uninstaller
   Startup/   launch agents/daemons
   Monitor/   sampler, process catalog, incident detection, Health & Heat, Activity and Hardware UI
-scripts/     build-app.sh, make-icon.swift
+scripts/     build, release, signing, icon and logo scripts (the logo is drawn in make-logo.swift)
 ```
 
 Data (incident log, cleanup history) lives in `~/Library/Application Support/Mac Buddy/`.

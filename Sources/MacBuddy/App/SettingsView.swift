@@ -14,7 +14,7 @@ struct SettingsView: View {
             Section("General") {
                 Toggle("Open Yarrow when I log in", isOn: $atLogin)
                     .onChange(of: atLogin) { loginError = LoginItem.set(atLogin); atLogin = LoginItem.isEnabled }
-                if let loginError { Text(loginError).font(.caption).foregroundStyle(.red) }
+                if let loginError { Notice(kind: .warning, text: loginError).font(.caption) }
                 Toggle("Show CPU usage next to the menu bar icon", isOn: Binding(
                     get: { store.showCPUInMenuBar },
                     set: { store.showCPUInMenuBar = $0; Prefs.menuBarShowsCPU = $0 }))
@@ -35,6 +35,7 @@ struct SettingsView: View {
                 .onChange(of: interval) { Prefs.sampleInterval = interval; monitor.restartSampler() }
                 Text("Each check takes a few milliseconds. Longer intervals use even less energy.").font(.caption).foregroundStyle(.secondary)
             }
+            UpdateSettings()
             Section("Data") {
                 Button("Show Yarrow's data folder") { FileActions.reveal(Prefs.supportDirectory) }
             }

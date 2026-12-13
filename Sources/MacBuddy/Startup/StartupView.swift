@@ -6,7 +6,7 @@ struct StartupView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                SectionHeader(title: "Startup Items", subtitle: "Background helpers that start on their own. Each one costs a little memory, battery and boot time — and some keep running forever.")
+                PageHeader(title: "Startup Items", subtitle: "Background helpers that start on their own. Each one costs a little memory, battery and boot time — and some keep running forever.")
                 HStack {
                     Button("Open Login Items settings") {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
@@ -14,30 +14,19 @@ struct StartupView: View {
                     Button("Refresh") { Task { await model.load() } }
                     Spacer()
                 }
-                if let m = model.message { Label(m, systemImage: "checkmark.circle").foregroundStyle(.green) }
+                if let m = model.message { Notice(kind: .done, text: m) }
                 let broken = model.items.filter(\.isBroken)
                 if !broken.isEmpty {
-                    Label("\(broken.count) item\(broken.count == 1 ? " points" : "s point") to a program that no longer exists — leftovers from deleted apps, safe to remove.", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                    Notice(kind: .warning, text: "\(broken.count) item\(broken.count == 1 ? " points" : "s point") to a program that no longer exists — leftovers from deleted apps, safe to remove.")
                 }
                 ForEach(model.items) { item in
                     Card {
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: item.isBroken ? "exclamationmark.triangle.fill" : (item.keepAlive ? "infinity.circle" : "power.circle"))
-                                .font(.title2).foregroundStyle(item.isBroken ? .orange : .brand)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(item.label).font(.headline)
-                                Text(item.program ?? "—").font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                                HStack(spacing: 10) {
-                                    Text(item.scope.rawValue)
-                                    if item.runAtLoad { Text("· Starts at login") }
-                                    if item.keepAlive { Text("· Always kept running") }
-                                    if item.isBroken { Text("· Program missing").foregroundStyle(.orange) }
-                                }
-                                .font(.caption).foregroundStyle(.secondary)
-                            }
+                        HStack(spacing: Space.m) {
+                            RowLabel(symbol: item.isBroken ? "exclamationmark.triangle.fill" : (item.keepAlive ? "infinity.circle" : "power.circle"),
+                                     title: item.label, detail: facts(item), tint: item.isBroken ? .warning : .secondary)
+                                .help(item.program ?? "No program listed")
                             Spacer()
-                            Button { FileActions.reveal(item.url) } label: { Image(systemName: "magnifyingglass") }.buttonStyle(.borderless)
+                            IconButton(symbol: "magnifyingglass", label: "Show in Finder") { FileActions.reveal(item.url) }
                             if item.scope == .user {
                                 Button("Remove") { Task { await model.remove(item) } }
                             } else {
@@ -48,8 +37,13 @@ struct StartupView: View {
                     }
                 }
             }
-            .padding(24)
+            .padding(Space.page)
         }
         .task { await model.load() }
+    }
+
+    private func facts(_ item: StartupItem) -> String {
+        [item.scope.rawValue, item.runAtLoad ? "Starts at login" : nil, item.keepAlive ? "Always kept running" : nil,
+         item.isBroken ? "Program missing" : nil, item.program].compactMap { $0 }.joined(separator: " · ")
     }
 }

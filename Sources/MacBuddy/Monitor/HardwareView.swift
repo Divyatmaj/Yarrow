@@ -45,8 +45,7 @@ struct HardwareView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .top) {
-                    SectionHeader(title: "Hardware", subtitle: "What the sensors, battery and SSD report. Click a line for its raw value and source. Anything unreadable says so; nothing is guessed.")
+                PageHeader(title: "Hardware", subtitle: "What the sensors, battery and SSD report. Click a line for its raw value and source. Anything unreadable says so; nothing is guessed.") {
                     Button { model.reload() } label: { Label("Reload", systemImage: "arrow.clockwise") }
                         .keyboardShortcut("r").disabled(model.isLoading)
                 }
@@ -59,7 +58,7 @@ struct HardwareView: View {
                     }
                 }
             }
-            .padding(24)
+            .padding(Space.page)
         }
         .onAppear { model.start() }
         .onDisappear { model.stop() }
@@ -98,7 +97,7 @@ struct HardwareView: View {
                 }
                 .font(.caption).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 .padding(8).frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
+                .background(RoundedRectangle(cornerRadius: Radius.control).fill(Color.primary.opacity(0.05)))
                 .padding(.vertical, 3)
             }
         }

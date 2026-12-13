@@ -8,20 +8,22 @@ struct ExplorerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
-                SectionHeader(title: "Space Explorer", subtitle: "See exactly where your space goes. Click a folder to look inside.")
+                PageHeader(title: "Space Explorer", subtitle: "See exactly where your space goes. Click a folder to look inside.")
                 HStack {
                     breadcrumbs
                     Spacer()
-                    Menu("Start from") {
+                    Menu {
                         Button("Home folder") { model.setRoot(.home) }
                         Button("Whole disk") { model.setRoot(URL(fileURLWithPath: "/")) }
                         Button("Applications") { model.setRoot(URL(fileURLWithPath: "/Applications")) }
                         Button("Library (app data)") { model.setRoot(.home.sub("Library")) }
+                    } label: {
+                        HStack(spacing: 6) { Text("Start from"); Image(systemName: "chevron.down").imageScale(.small).foregroundStyle(.secondary) }
                     }
                     .fixedSize()
                 }
             }
-            .padding(24)
+            .padding(Space.page)
             Divider()
             HStack(alignment: .top, spacing: 0) {
                 list
@@ -41,9 +43,9 @@ struct ExplorerView: View {
         HStack(spacing: 4) {
             ForEach(Array(model.path.enumerated()), id: \.offset) { i, url in
                 if i > 0 { Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary) }
-                Button(i == 0 ? Format.shortPath(url) : url.lastPathComponent) { model.goTo(index: i) }
-                    .buttonStyle(.link)
-                    .disabled(i == model.path.count - 1)
+                let name = i == 0 ? Format.shortPath(url) : url.lastPathComponent
+                if i == model.path.count - 1 { Text(name).fontWeight(.medium) }
+                else { Button(name) { model.goTo(index: i) }.buttonStyle(.quiet) }
             }
         }
         .lineLimit(1)
@@ -53,9 +55,7 @@ struct ExplorerView: View {
         let maxSize = Double(model.nodes.first?.size ?? 1)
         return List(model.nodes) { node in
             HStack(spacing: 10) {
-                Image(systemName: node.isDirectory ? "folder.fill" : "doc").foregroundStyle(node.isDirectory ? Color.brand : .secondary)
-                    .frame(width: 20)
-                Text(node.name).lineLimit(1).truncationMode(.middle).frame(minWidth: 180, alignment: .leading)
+                RowLabel(symbol: node.isDirectory ? "folder" : "doc", title: node.name).frame(minWidth: 200, alignment: .leading)
                 if let s = node.size {
                     ShareBar(fraction: Double(s) / max(1, maxSize)).frame(maxWidth: 220)
                     Text(Format.bytes(s)).font(.callout.monospacedDigit()).frame(width: 80, alignment: .trailing)
@@ -63,15 +63,13 @@ struct ExplorerView: View {
                     Spacer()
                     ProgressView().controlSize(.mini)
                 }
-                Button { FileActions.reveal(node.url) } label: { Image(systemName: "magnifyingglass") }
-                    .buttonStyle(.borderless).help("Show in Finder")
-                Button { toTrash = node } label: { Image(systemName: "trash") }
-                    .buttonStyle(.borderless).help("Move to Trash")
+                IconButton(symbol: "magnifyingglass", label: "Show in Finder") { FileActions.reveal(node.url) }
+                IconButton(symbol: "trash", label: "Move to Trash") { toTrash = node }
             }
             .contentShape(Rectangle())
             .onTapGesture { if node.isDirectory { model.open(node.url) } }
         }
-        .listStyle(.inset)
+        .listStyle(.inset).scrollContentBackground(.hidden)
     }
 
     private var chart: some View {

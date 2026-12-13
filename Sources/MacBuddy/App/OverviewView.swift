@@ -21,18 +21,18 @@ struct OverviewView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                SectionHeader(title: "Hi there 👋", subtitle: "Here's how your Mac is doing.")
-                HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: Space.l) {
+                PageHeader(title: "Hi there 👋", subtitle: "Here's how your Mac is doing.")
+                HStack(alignment: .top, spacing: Space.l) {
                     diskCard
-                    VStack(spacing: 16) {
+                    VStack(spacing: Space.l) {
                         healthCard
                         cleanupCard
                     }
                 }
                 insightsSection
             }
-            .padding(24)
+            .padding(Space.page)
         }
         .task {
             disk = DiskInfo.current()
@@ -46,9 +46,9 @@ struct OverviewView: View {
                 Text("Storage").font(.headline)
                 Chart {
                     SectorMark(angle: .value("Used", disk.used), innerRadius: .ratio(0.68), angularInset: 2)
-                        .foregroundStyle(Color.brand)
+                        .foregroundStyle(Color.accentFill)
                     SectorMark(angle: .value("Free", disk.available), innerRadius: .ratio(0.68), angularInset: 2)
-                        .foregroundStyle(Color.primary.opacity(0.1))
+                        .foregroundStyle(Color.track)
                 }
                 .frame(height: 200)
                 .overlay {
@@ -57,7 +57,7 @@ struct OverviewView: View {
                         Text("free of \(Format.bytes(disk.total))").font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Button("Explore what's using space") { store.section = .explorer }.buttonStyle(.link)
+                Button("Explore what's using space") { store.section = .explorer }.buttonStyle(.quiet)
             }
         }
         .frame(width: 320)
@@ -72,7 +72,7 @@ struct OverviewView: View {
                         HStack(spacing: 18) {
                             Label(Format.percent(s.cpuTotal) + " CPU", systemImage: "cpu")
                             Label(Format.memory(s.memUsed) + " memory", systemImage: "memorychip")
-                            Label(s.thermal.label, systemImage: "thermometer.medium").foregroundStyle(s.thermal.color)
+                            Label(s.thermal.label, systemImage: "thermometer.medium").foregroundStyle(s.thermal.tint)
                         }
                         if let top = s.apps.first, top.cpu > 20 {
                             Text("Busiest: \(top.group) (\(Int(top.cpu))% CPU)").font(.callout).foregroundStyle(.secondary)
@@ -110,13 +110,13 @@ struct OverviewView: View {
                     store.section = .cleanup
                     if cleanup.lastScan == nil { Task { await cleanup.scan() } }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.primary)
             }
         }
     }
 
     @ViewBuilder private var insightsSection: some View {
-        Text("Recommendations").font(.title2.weight(.semibold))
+        Text("Recommendations").font(.headline)
         if let insights {
             if insights.isEmpty {
                 Text("Nothing stands out — nice and tidy.").foregroundStyle(.secondary)
@@ -124,11 +124,7 @@ struct OverviewView: View {
             ForEach(insights) { i in
                 Card {
                     HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: i.icon).font(.title2).foregroundStyle(Color.brand).frame(width: 30)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(i.title).font(.headline)
-                            Text(i.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        }
+                        RowLabel(symbol: i.icon, title: i.title, detail: i.detail, detailLines: nil)
                         Spacer()
                         if let s = i.section { Button("Open") { store.section = s } }
                     }

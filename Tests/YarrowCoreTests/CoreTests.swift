@@ -1,3 +1,5 @@
+import CryptoKit
+import Foundation
 import Testing
 @testable import YarrowCore
 
@@ -64,4 +66,28 @@ private func log(_ edit: (inout [UInt8]) -> Void) -> [UInt8] {
 @Test func topRows() {
     let rows = SystemTools.parseTop("Processes: 700 total\nPhysMem: 15G used\n\nPID   MEM\n417   509M+\n551   4512K \n9     2G-\n0     0B\n")
     #expect(rows == [417: 509 << 20, 551: 4512 << 10, 9: 2 << 30, 0: 0])
+}
+
+@Test func onlyHigherVersionsCountAsUpdates() {
+    #expect(AppUpdate.isNewer("v0.2.0", than: "0.1.0") && AppUpdate.isNewer("0.10.0", than: "0.9.1") && AppUpdate.isNewer("1.0.1", than: "1.0"))
+    #expect(!AppUpdate.isNewer("0.1.0", than: "0.1.0") && !AppUpdate.isNewer("1.0", than: "1.0.0") && !AppUpdate.isNewer("0.1.9", than: "0.2.0"))
+    #expect(!AppUpdate.isNewer("v0.3.0-beta", than: "0.2.0") && !AppUpdate.isNewer("", than: "0.2.0"))
+}
+
+@Test func onlyFilesSignedWithTheRightKeyAreTrusted() throws {
+    let ours = Curve25519.Signing.PrivateKey(), theirs = Curve25519.Signing.PrivateKey(), file = Data("app".utf8)
+    let key = ours.publicKey.rawRepresentation.base64EncodedString()
+    let good = Data(try ours.signature(for: file).base64EncodedString().utf8)
+    #expect(AppUpdate.isAuthentic(file, signature: good, key: key))
+    #expect(!AppUpdate.isAuthentic(Data("apq".utf8), signature: good, key: key))
+    #expect(!AppUpdate.isAuthentic(file, signature: Data(try theirs.signature(for: file).base64EncodedString().utf8), key: key))
+    #expect(!AppUpdate.isAuthentic(file, signature: Data(), key: key))
+}
+
+@Test func impossibleCounterReadingsAreIgnored() {
+    #expect(Counter.growth(from: 100, to: 350) == 250 && Counter.growth(from: 7, to: 7) == 0)
+    let belowZero = UInt64(bitPattern: -4096)
+    #expect(Counter.growth(from: 100, to: belowZero) == nil)
+    #expect(Counter.growth(from: belowZero, to: 100) == nil)
+    #expect(Counter.growth(from: 350, to: 100) == nil)
 }

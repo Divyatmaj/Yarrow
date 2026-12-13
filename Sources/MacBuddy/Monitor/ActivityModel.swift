@@ -65,8 +65,8 @@ final class ActivityScanner {
             if dt > 0, let old = previous?.cpuNs[pid] { cpu = max(0, (ns - old) / (dt * 1e9) * 100) }
             func rate(_ new: UInt64?, _ old: UInt64?) -> Double? {
                 guard let new else { return nil }
-                guard dt > 0, let old, new >= old else { return 0 }
-                return Double(new - old) / dt
+                guard dt > 0, let old else { return 0 }
+                return Double(Counter.growth(from: old, to: new) ?? 0) / dt
             }
             let before = previous?.disk[pid]
             let info = reader.describe(pid)

@@ -29,9 +29,9 @@ struct ActivityView: View {
         let groups = model.visible
         let most = max(1, groups.map(\.memory).max() ?? 1)
         VStack(spacing: 0) {
-            header(groups).padding(24)
+            header(groups).padding(Space.page)
             Divider()
-            columns.padding(.horizontal, 24).padding(.vertical, 8)
+            columns.padding(.horizontal, Space.page).padding(.vertical, 8)
             Divider()
             if model.groups.isEmpty {
                 ProgressView("Looking at what's running…").frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -48,7 +48,7 @@ struct ActivityView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, 24).padding(.vertical, 6)
+                    .padding(.horizontal, Space.page).padding(.vertical, 6)
                 }
             }
         }
@@ -65,7 +65,7 @@ struct ActivityView: View {
     private func header(_ groups: [ActivityGroup]) -> some View {
         @Bindable var model = model
         return VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: "Activity", subtitle: "What's running right now, grouped by app. Open an app to see its processes and what each one uses.")
+            PageHeader(title: "Activity", subtitle: "What's running right now, grouped by app. Open an app to see its processes and what each one uses.")
             HStack(spacing: 10) {
                 TextField("Find an app, process or PID", text: $model.search).textFieldStyle(.roundedBorder).frame(width: 240)
                 Spacer()
@@ -86,10 +86,10 @@ struct ActivityView: View {
                 }
                 Spacer()
                 if model.isPaused, let d = model.updated {
-                    Text("Paused at \(d.formatted(date: .omitted, time: .standard))").foregroundStyle(.orange)
+                    Text("Paused at \(d.formatted(date: .omitted, time: .standard))").foregroundStyle(Color.warning)
                 }
             }
-            if let m = model.message { Label(m, systemImage: "info.circle").foregroundStyle(.secondary) }
+            if let m = model.message { Notice(kind: .info, text: m) }
         }
     }
 
@@ -123,7 +123,7 @@ struct ActivityView: View {
     private func figures(cpu: Double, memory: Int64, read: Double?, write: Double?) -> some View {
         HStack(spacing: 12) {
             Text(Format.memory(memory)).frame(width: 84, alignment: .trailing)
-            Text(Format.percent(cpu, digits: 1)).foregroundStyle(cpu > 100 ? .orange : .primary).frame(width: 64, alignment: .trailing)
+            Text(Format.percent(cpu, digits: 1)).frame(width: 64, alignment: .trailing)
             Group {
                 if let read, let write { Text("\(rate(read)) / \(rate(write))") } else { Text("not shared").foregroundStyle(.tertiary) }
             }
@@ -132,7 +132,7 @@ struct ActivityView: View {
         .monospacedDigit().lineLimit(1)
     }
 
-    private func rate(_ bps: Double) -> String { bps < 1000 ? "0" : Format.bytes(Int64(bps)) + "/s" }
+    private func rate(_ bps: Double) -> String { bps < 1000 ? "0" : Format.bytes(Format.wholeBytes(bps)) + "/s" }
 
     // MARK: rows
 
@@ -198,8 +198,7 @@ struct ActivityView: View {
             figures(cpu: p.cpu, memory: p.memory, read: p.readRate, write: p.writeRate)
             Group {
                 if model.canStop(p, in: g) {
-                    Button { stopping = p } label: { Image(systemName: "xmark.circle") }
-                        .buttonStyle(.borderless).help("Stop this process").accessibilityLabel("Stop \(p.name)")
+                    IconButton(symbol: "xmark.circle", label: "Stop \(p.name)") { stopping = p }
                 } else { Color.clear }
             }
             .frame(width: 50, height: 18)

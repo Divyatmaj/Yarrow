@@ -8,7 +8,7 @@ struct DuplicatesView: View {
         @Bindable var model = model
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
-                SectionHeader(title: "Duplicates", subtitle: "Files that are byte-for-byte identical. Yarrow picks one copy to keep in each group (preferring the original, not the one in Downloads) — you can change it.")
+                PageHeader(title: "Duplicates", subtitle: "Files that are byte-for-byte identical. Yarrow picks one copy to keep in each group (preferring the original, not the one in Downloads) — you can change it.")
                 HStack(spacing: 14) {
                     Button {
                         let panel = NSOpenPanel()
@@ -28,16 +28,17 @@ struct DuplicatesView: View {
                         Button("Stop") { model.cancel() }
                     } else {
                         Button(model.groups.isEmpty ? "Find duplicates" : "Scan again") { Task { await model.scan() } }
+                            .buttonStyle(AppButtonStyle(kind: model.groups.isEmpty ? .primary : .secondary))
                         Button("Move \(Format.bytes(model.selectedBytes)) to Trash") { confirming = true }
-                            .buttonStyle(.borderedProminent).disabled(model.selected.isEmpty)
+                            .buttonStyle(.destructive).disabled(model.selected.isEmpty)
                     }
                 }
-                if let r = model.lastResult { Label(r, systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+                if let r = model.lastResult { Notice(kind: .done, text: r) }
                 else if !model.groups.isEmpty {
                     Text("\(model.groups.count) groups · \(Format.bytes(model.wasted)) taken up by extra copies").font(.headline)
                 }
             }
-            .padding(24)
+            .padding(Space.page)
             Divider()
             if model.groups.isEmpty && !model.isScanning {
                 EmptyStateView(icon: "square.on.square", title: "No duplicates found yet",
@@ -48,29 +49,26 @@ struct DuplicatesView: View {
                         Section {
                             ForEach(g.files) { f in
                                 HStack {
-                                    Toggle("", isOn: Binding(
-                                        get: { model.selected.contains(f.id) },
-                                        set: { if $0 { model.selected.insert(f.id) } else { model.selected.remove(f.id) } }))
-                                        .toggleStyle(.checkbox).labelsHidden()
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(Format.shortPath(f.url)).lineLimit(1).truncationMode(.middle)
-                                        Text("Modified \(Format.ago(f.modified))").font(.caption).foregroundStyle(.secondary)
+                                    Checkbox(state: model.selected.contains(f.id), label: f.url.lastPathComponent) {
+                                        if model.selected.remove(f.id) == nil { model.selected.insert(f.id) }
                                     }
+                                    RowLabel(title: Format.shortPath(f.url), detail: "Modified \(Format.ago(f.modified))")
                                     Spacer()
-                                    if !model.selected.contains(f.id) { Text("Keep").font(.caption.weight(.semibold)).foregroundStyle(.green) }
-                                    Button { FileActions.reveal(f.url) } label: { Image(systemName: "magnifyingglass") }.buttonStyle(.borderless)
+                                    if !model.selected.contains(f.id) { Text("Keep").font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
+                                    IconButton(symbol: "magnifyingglass", label: "Show in Finder") { FileActions.reveal(f.url) }
                                 }
                             }
                         } header: {
                             HStack {
                                 Text("\(g.files.count) copies · \(Format.bytes(g.size)) each")
-                                if model.isKeepingAll(g) { Text("All copies selected — this group will be skipped").foregroundStyle(.orange) }
+                                if model.isKeepingAll(g) { Text("All copies selected — this group will be skipped").foregroundStyle(Color.warning) }
                                 Spacer()
                                 Text("\(Format.bytes(g.wasted)) extra")
                             }
                         }
                     }
                 }
+                .scrollContentBackground(.hidden)
             }
         }
         .confirmationDialog("Move \(model.selected.count) duplicate(s) to the Trash?", isPresented: $confirming) {

@@ -1,9 +1,9 @@
-// Turns Resources/logo.svg into an .iconset folder. Run: swift scripts/make-icon.swift <out.iconset>
+// Turns assets/yarrow-logo.png into an .iconset folder. Run: swift scripts/make-icon.swift <out.iconset>
 import AppKit
 
 let out = URL(fileURLWithPath: CommandLine.arguments[1])
 try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-guard let logo = NSImage(contentsOfFile: "Resources/logo.svg") else { fatalError("Run this from the repository's top folder") }
+guard let logo = NSImage(contentsOfFile: "assets/yarrow-logo.png") else { fatalError("Run this from the repository's top folder") }
 
 func draw(_ px: Int) -> Data {
     let s = CGFloat(px)
@@ -12,8 +12,19 @@ func draw(_ px: Int) -> Data {
                                bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    let inset = s * 0.09
-    logo.draw(in: NSRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset))
+    // The logo is 26 pixels wide on a 32-pixel canvas, so every size from 32 up stays sharp. Its stepped
+    // corners are filled out to Apple's icon shape; otherwise macOS puts a dark frame around it.
+    let pixel = s / 32
+    let tile = NSRect(x: 3 * pixel, y: 3 * pixel, width: 26 * pixel, height: 26 * pixel)
+    NSBezierPath(roundedRect: tile, xRadius: tile.width * 0.225, yRadius: tile.width * 0.225).addClip()
+    NSColor(deviceRed: 0x1F / 255, green: 0xC7 / 255, blue: 0x62 / 255, alpha: 1).set()
+    tile.fill()
+    NSColor(deviceRed: 0x17 / 255, green: 0xA0 / 255, blue: 0x4D / 255, alpha: 1).set()
+    NSRect(x: tile.minX, y: tile.minY, width: tile.width, height: 5 * pixel).fill()
+    NSColor(deviceRed: 0x4B / 255, green: 0xE0 / 255, blue: 0x88 / 255, alpha: 1).set()
+    NSRect(x: tile.minX, y: tile.maxY - 5 * pixel, width: tile.width, height: 5 * pixel).fill()
+    NSGraphicsContext.current?.imageInterpolation = px < 32 ? .high : .none
+    logo.draw(in: tile)
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!
 }
