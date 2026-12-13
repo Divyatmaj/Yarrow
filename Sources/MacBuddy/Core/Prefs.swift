@@ -35,6 +35,20 @@ enum Prefs {
         set { d.set(newValue, forKey: "didOfferLoginItem") }
     }
 
+    static var checksForUpdates: Bool {
+        get { d.object(forKey: "checksForUpdates") as? Bool ?? true }
+        set { d.set(newValue, forKey: "checksForUpdates") }
+    }
+    /// The last version we sent a notification about, so each one is announced once.
+    static var lastUpdateNotice: String? {
+        get { d.string(forKey: "lastUpdateNotice") }
+        set { d.set(newValue, forKey: "lastUpdateNotice") }
+    }
+    static var reopenAtLoginAfterUpdate: Bool {
+        get { d.bool(forKey: "reopenAtLoginAfterUpdate") }
+        set { d.set(newValue, forKey: "reopenAtLoginAfterUpdate") }
+    }
+
     /// Still named after the app's first name, so existing history and incidents are kept.
     static var supportDirectory: URL {
         let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

@@ -32,6 +32,7 @@ struct MenuBarPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             header
+            UpdateCard()
             if let s = monitor.latest {
                 gauges(s)
                 Divider()

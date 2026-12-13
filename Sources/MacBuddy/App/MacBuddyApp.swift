@@ -12,16 +12,26 @@ struct MacBuddyApp: App {
             RootView()
                 .environment(delegate.store.monitor)
                 .environment(delegate.store.cleanup)
+                .environment(delegate.store.updater)
                 .environment(delegate.store)
                 .frame(minWidth: 980, minHeight: 640)
         }
         .defaultSize(width: 1180, height: 760)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") {
+                    delegate.store.showMain()
+                    Task { await delegate.store.updater.check(); delegate.store.reportCheck() }
+                }
+            }
+        }
 
         MenuBarExtra {
             MenuBarPanel()
                 .tint(.accentFill)
                 .buttonStyle(.app)
                 .environment(delegate.store.monitor)
+                .environment(delegate.store.updater)
                 .environment(delegate.store)
         } label: {
             MenuBarLabel()
@@ -34,6 +44,7 @@ struct MacBuddyApp: App {
             SettingsView()
                 .tint(.accentFill)
                 .environment(delegate.store.monitor)
+                .environment(delegate.store.updater)
                 .environment(delegate.store)
         }
     }
@@ -51,11 +62,23 @@ final class AppStore {
     let startup = StartupModel()
     let activity = ActivityModel()
     let hardware = HardwareModel()
+    let updater = Updater()
     var section: SidebarSection = .overview
     var autoDiagnose = false
     var showCPUInMenuBar = Prefs.menuBarShowsCPU
     /// Set by a view that has SwiftUI's openWindow action (the window may not exist yet).
     var openWindowAction: (() -> Void)?
+
+    /// After "Check for Updates…" in the menu: an update shows in the sidebar, anything else needs an answer.
+    func reportCheck() {
+        let alert = NSAlert()
+        switch updater.phase {
+        case .upToDate: alert.messageText = "You have the newest version"; alert.informativeText = "Yarrow \(Updater.current)"
+        case .failed(let why): alert.messageText = why
+        default: return
+        }
+        alert.runModal()
+    }
 
     /// Brings the main window forward (re-creating it if it was closed) and shows the Dock icon.
     func showMain(_ section: SidebarSection? = nil) {
@@ -77,6 +100,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor func applicationDidFinishLaunching(_ notification: Notification) {
         store.monitor.start()
+        store.updater.busyReason = { [store] in store.cleanup.isCleaning ? "A cleanup is running. Try again when it's done." : nil }
+        listenForUpdateClicks()
+        if !DevHooks.rendering { store.updater.start() }
         HotKey.handler = { [store] in store.showMain() }
         HotKey.register()
 
@@ -210,6 +236,7 @@ struct Sidebar: View {
         }
         .focusable().focusEffectDisabled().focused($focused)
         .onMoveCommand { move($0) }
+        .safeAreaInset(edge: .bottom) { UpdateCard().buttonStyle(.app).padding(10) }
     }
 
     private func row(_ s: SidebarSection) -> some View {

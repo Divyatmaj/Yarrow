@@ -35,6 +35,7 @@ struct SettingsView: View {
                 .onChange(of: interval) { Prefs.sampleInterval = interval; monitor.restartSampler() }
                 Text("Each check takes a few milliseconds. Longer intervals use even less energy.").font(.caption).foregroundStyle(.secondary)
             }
+            UpdateSettings()
             Section("Data") {
                 Button("Show Yarrow's data folder") { FileActions.reveal(Prefs.supportDirectory) }
             }
