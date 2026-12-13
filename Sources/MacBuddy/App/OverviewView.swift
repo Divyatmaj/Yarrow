@@ -16,8 +16,8 @@ struct OverviewView: View {
     @Environment(AppStore.self) private var store
     @Environment(MonitorModel.self) private var monitor
     @Environment(CleanupModel.self) private var cleanup
-    @State private var disk = DiskInfo.current()
-    @State private var insights: [Insight]?
+    @ViewState private var disk = DiskInfo.current()
+    @ViewState private var insights: [Insight]?
 
     var body: some View {
         ScrollView {

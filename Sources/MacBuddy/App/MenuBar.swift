@@ -26,8 +26,8 @@ struct MenuBarLabel: View {
 struct MenuBarPanel: View {
     @Environment(MonitorModel.self) private var monitor
     @Environment(AppStore.self) private var store
-    @State private var battery = SystemInfo.battery()
-    @State private var disk = DiskInfo.current()
+    @ViewState private var battery = SystemInfo.battery()
+    @ViewState private var disk = DiskInfo.current()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -181,7 +181,7 @@ struct ShortcutButton: View {
     let title: String
     let icon: String
     let action: () -> Void
-    @State private var hover = false
+    @ViewState private var hover = false
 
     var body: some View {
         Button(action: action) {

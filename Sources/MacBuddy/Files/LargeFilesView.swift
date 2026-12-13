@@ -2,8 +2,8 @@ import SwiftUI
 
 struct LargeFilesView: View {
     @Environment(LargeFilesModel.self) private var model
-    @State private var sort = [KeyPathComparator(\FoundFile.size, order: .reverse)]
-    @State private var confirming = false
+    @ViewState private var sort = [KeyPathComparator(\FoundFile.size, order: .reverse)]
+    @ViewState private var confirming = false
 
     var body: some View {
         @Bindable var model = model

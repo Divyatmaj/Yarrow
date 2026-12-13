@@ -3,7 +3,7 @@ import Charts
 
 struct ExplorerView: View {
     @Environment(ExplorerModel.self) private var model
-    @State private var toTrash: FolderNode?
+    @ViewState private var toTrash: FolderNode?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
