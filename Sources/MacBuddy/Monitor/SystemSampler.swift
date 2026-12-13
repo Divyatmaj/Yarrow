@@ -1,6 +1,7 @@
 import Foundation
 import Darwin
 import IOKit.ps
+import YarrowCore
 
 struct ProcSample: Identifiable, Hashable, Sendable {
     let pid: Int32
@@ -93,7 +94,7 @@ final class SystemSampler: @unchecked Sendable {
         let (user, sys) = cpuLoad()
         let mem = memory()
         let power = powerState()
-        let (procs, apps, selfUsage) = processes(dt: dt)
+        let (procs, apps, selfUsage) = processes(dt: dt, totalCPU: (user + sys) * Double(ProcessInfo.processInfo.activeProcessorCount))
         let net = SystemInfo.networkBytes()
         var netIn = 0.0, netOut = 0.0
         if let p = prevNet, dt > 0, net.rx >= p.rx, net.tx >= p.tx {
@@ -175,7 +176,7 @@ final class SystemSampler: @unchecked Sendable {
         return (false, false, nil)
     }
 
-    private func processes(dt: Double) -> ([ProcSample], [AppUsage], (cpu: Double, memory: Int64)) {
+    private func processes(dt: Double, totalCPU: Double) -> ([ProcSample], [AppUsage], (cpu: Double, memory: Int64)) {
         let n = proc_listallpids(nil, 0)
         guard n > 0 else { return ([], [], (0, 0)) }
         var pids = [Int32](repeating: 0, count: Int(n) + 64)
@@ -198,8 +199,10 @@ final class SystemSampler: @unchecked Sendable {
             }
             raw.append((pid, cpu, u.memory, wr))
         }
+        raw += hiddenProcesses(seen: next, shown: raw.reduce(0) { $0 + $1.cpu }, total: totalCPU)
         prevProc = next
-        infoCache = infoCache.filter { next[$0.key] != nil }
+        let alive = Set(live)
+        forget { !alive.contains($0) }
 
         let selfRow = raw.first { $0.pid == ownPID }
 
@@ -231,7 +234,28 @@ final class SystemSampler: @unchecked Sendable {
         return (out, apps, (selfRow?.cpu ?? 0, selfRow?.mem ?? 0))
     }
 
-    private func usage(_ pid: Int32) -> (cpuNs: Double, memory: Int64, writes: UInt64)? {
+    private var prevHidden: (time: Double, cpuNs: [Int32: Double])?
+
+    /// macOS refuses per-process figures for other users' processes, and that includes
+    /// WindowServer, mds and the rest of the system. `ps` is allowed to see them, but starting it
+    /// costs time, so it only runs while a visible amount of CPU is unaccounted for.
+    private func hiddenProcesses(seen: [Int32: (cpuNs: Double, writes: UInt64)], shown: Double, total: Double)
+        -> [(pid: Int32, cpu: Double, mem: Int64, write: Double)] {
+        guard total - shown > 40, let all = SystemTools.processes() else { prevHidden = nil; return [] }
+        let now = ProcessInfo.processInfo.systemUptime
+        let hidden = all.filter { seen[$0.key] == nil }
+        defer { prevHidden = (now, hidden.mapValues(\.cpuNs)) }
+        guard let before = prevHidden, now > before.time else { return [] }
+        return hidden.compactMap { pid, p in
+            guard let old = before.cpuNs[pid], p.cpuNs > old else { return nil }
+            return (pid, (p.cpuNs - old) / ((now - before.time) * 1e9) * 100, p.residentBytes, 0)
+        }
+    }
+
+    /// Drops cached names of processes that have gone, so a reused pid isn't mislabelled.
+    func forget(where gone: (Int32) -> Bool) { infoCache = infoCache.filter { !gone($0.key) } }
+
+    func usage(_ pid: Int32) -> (cpuNs: Double, memory: Int64, writes: UInt64, reads: UInt64)? {
         var info = rusage_info_v4()
         let r = withUnsafeMutablePointer(to: &info) {
             $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
@@ -240,14 +264,9 @@ final class SystemSampler: @unchecked Sendable {
         }
         if r == 0 {
             let ns = Double(info.ri_user_time + info.ri_system_time) * timebase
-            return (ns, Int64(info.ri_phys_footprint), info.ri_diskio_byteswritten)
+            return (ns, Int64(info.ri_phys_footprint), info.ri_diskio_byteswritten, info.ri_diskio_bytesread)
         }
-        // Fallback for processes we can't get rusage for (other users): task info still works.
-        var ti = proc_taskinfo()
-        let size = Int32(MemoryLayout<proc_taskinfo>.size)
-        guard proc_pidinfo(pid, PROC_PIDTASKINFO, 0, &ti, size) == size else { return nil }
-        let ns = Double(ti.pti_total_user + ti.pti_total_system) * timebase
-        return (ns, Int64(ti.pti_resident_size), 0)
+        return nil   // another user's process; see hiddenProcesses
     }
 
     // MARK: process identity
@@ -274,13 +293,14 @@ final class SystemSampler: @unchecked Sendable {
 
     /// Works out which app a process belongs to: its own .app bundle, an Application Support
     /// folder it runs from, or the app that launched it (walking up parent processes).
-    private func describe(_ pid: Int32) -> (name: String, path: String, group: String) {
+    /// `fromApp` is false when no app could be found and the group is just the process's own name.
+    func describe(_ pid: Int32) -> (name: String, path: String, group: String, fromApp: Bool) {
         let (path, _) = pathAndParent(pid)
         let name = Self.displayName(forExecutable: path)
-        if let app = Self.appName(in: path) { return (name, path, app) }
+        if let app = Self.appName(in: path) { return (name, path, app, true) }
         if let r = path.range(of: "/Library/Application Support/") {
             let rest = path[r.upperBound...]
-            if let folder = rest.split(separator: "/").first { return (name, path, String(folder)) }
+            if let folder = rest.split(separator: "/").first { return (name, path, String(folder), true) }
         }
         var cur = pid
         for _ in 0..<6 {
@@ -288,12 +308,17 @@ final class SystemSampler: @unchecked Sendable {
             if parent <= 1 { break }
             let pp = pathAndParent(parent).path
             if let app = Self.appName(in: pp) {
-                if Self.terminalHosts.contains(app) { return (name, path, "\(name) (from \(app))") }
-                return (name, path, app)
+                if Self.terminalHosts.contains(app) { return (name, path, "\(name) (from \(app))", true) }
+                return (name, path, app, true)
             }
             cur = parent
         }
-        return (name, path, ProcessCatalog.lookup(name)?.friendly ?? name)
+        // Helpers started by launchd have no useful parent, but macOS knows which app they work for.
+        if let owner = SystemTools.responsible(for: pid), owner != pid, let app = Self.appName(in: pathAndParent(owner).path) {
+            let label = Self.terminalHosts.contains(app) ? "\(name) (from \(app))" : app
+            return (name, path, label, true)
+        }
+        return (name, path, ProcessCatalog.lookup(name)?.friendly ?? name, false)
     }
 
     /// Tools installed as ".../claude/versions/2.1.337" get named after the tool, not the version.

@@ -155,9 +155,7 @@ struct MenuBarPanel: View {
             ShortcutButton(title: "Space", icon: "chart.pie") { store.showMain(.explorer) }
             ShortcutButton(title: "Big Files", icon: "doc.badge.clock") { store.showMain(.largeFiles) }
             ShortcutButton(title: "Uninstall", icon: "xmark.app") { store.showMain(.apps) }
-            ShortcutButton(title: "Activity", icon: "waveform.path.ecg") {
-                NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"))
-            }
+            ShortcutButton(title: "Activity", icon: "waveform.path.ecg") { store.showMain(.activity) }
         }
     }
 

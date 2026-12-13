@@ -43,6 +43,8 @@ final class AppStore {
     let duplicates = DuplicatesModel()
     let apps = AppsModel()
     let startup = StartupModel()
+    let activity = ActivityModel()
+    let hardware = HardwareModel()
     var section: SidebarSection = .overview
     var autoDiagnose = false
     var showCPUInMenuBar = Prefs.menuBarShowsCPU
@@ -102,7 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 enum SidebarSection: String, CaseIterable, Identifiable {
-    case overview, cleanup, explorer, largeFiles, duplicates, apps, startup, health, history
+    case overview, cleanup, explorer, largeFiles, duplicates, apps, startup, health, activity, hardware, history
     var id: String { rawValue }
 
     var title: String {
@@ -115,6 +117,8 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         case .apps: "Apps"
         case .startup: "Startup Items"
         case .health: "Health & Heat"
+        case .activity: "Activity"
+        case .hardware: "Hardware"
         case .history: "Cleanup History"
         }
     }
@@ -129,6 +133,8 @@ enum SidebarSection: String, CaseIterable, Identifiable {
         case .apps: "app.badge"
         case .startup: "power"
         case .health: "thermometer.medium"
+        case .activity: "waveform.path.ecg"
+        case .hardware: "cpu"
         case .history: "clock.arrow.circlepath"
         }
     }
@@ -147,7 +153,7 @@ struct RootView: View {
                     }
                 }
                 Section("Performance") {
-                    ForEach([SidebarSection.health, .startup, .history]) { s in
+                    ForEach([SidebarSection.activity, .health, .hardware, .startup, .history]) { s in
                         Label(s.title, systemImage: s.icon).tag(s)
                     }
                 }
@@ -163,6 +169,8 @@ struct RootView: View {
             case .apps: AppsView().environment(store.apps)
             case .startup: StartupView().environment(store.startup)
             case .health: MonitorView()
+            case .activity: ActivityView().environment(store.activity)
+            case .hardware: HardwareView().environment(store.hardware)
             case .history: HistoryView()
             }
         }
