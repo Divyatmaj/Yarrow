@@ -67,7 +67,7 @@ Sources/MacBuddy/
   Apps/      app list + uninstaller
   Startup/   launch agents/daemons
   Monitor/   sampler, process catalog, incident detection, Health & Heat, Activity and Hardware UI
-scripts/     build-app.sh, make-icon.swift
+scripts/     build, release, signing, icon and logo scripts (the logo is drawn in make-logo.swift)
 ```
 
 Data (incident log, cleanup history) lives in `~/Library/Application Support/Mac Buddy/`.

@@ -11,7 +11,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/MacBuddy "$APP/Contents/MacOS/MacBuddy"
 
-if [[ ! -f build/AppIcon.icns || assets/yarrow-logo.png -nt build/AppIcon.icns ]]; then
+if [[ ! -f build/AppIcon.icns || assets/yarrow-logo.png -nt build/AppIcon.icns || scripts/make-icon.swift -nt build/AppIcon.icns ]]; then
   swift scripts/make-icon.swift build/AppIcon.iconset
   iconutil -c icns build/AppIcon.iconset -o build/AppIcon.icns
 fi

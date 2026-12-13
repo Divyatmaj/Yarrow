@@ -218,7 +218,7 @@ struct Sidebar: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 10) {
                     if let logo = Self.logo {
-                        Image(nsImage: logo).resizable().interpolation(.high).frame(width: 30, height: 30).accessibilityHidden(true)
+                        Image(nsImage: logo).resizable().interpolation(.none).frame(width: 26, height: 26).accessibilityHidden(true)
                     }
                     Text("Yarrow").font(.title3.weight(.semibold))
                 }
