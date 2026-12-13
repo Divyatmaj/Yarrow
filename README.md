@@ -1,4 +1,4 @@
-# Mac Buddy
+# Yarrow
 
 A native macOS app that keeps your Mac tidy **and tells you why it misbehaves**. It suggests what's safe to delete, finds space hogs and duplicates, uninstalls apps cleanly, and watches quietly from the menu bar. When the Mac gets hot, freezes or slows down, Mac Buddy records the cause in plain English.
 
