@@ -132,7 +132,7 @@ struct ActivityView: View {
         .monospacedDigit().lineLimit(1)
     }
 
-    private func rate(_ bps: Double) -> String { bps < 1000 ? "0" : Format.bytes(Int64(bps)) + "/s" }
+    private func rate(_ bps: Double) -> String { bps < 1000 ? "0" : Format.bytes(Format.wholeBytes(bps)) + "/s" }
 
     // MARK: rows
 

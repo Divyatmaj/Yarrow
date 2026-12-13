@@ -83,3 +83,11 @@ private func log(_ edit: (inout [UInt8]) -> Void) -> [UInt8] {
     #expect(!AppUpdate.isAuthentic(file, signature: Data(try theirs.signature(for: file).base64EncodedString().utf8), key: key))
     #expect(!AppUpdate.isAuthentic(file, signature: Data(), key: key))
 }
+
+@Test func impossibleCounterReadingsAreIgnored() {
+    #expect(Counter.growth(from: 100, to: 350) == 250 && Counter.growth(from: 7, to: 7) == 0)
+    let belowZero = UInt64(bitPattern: -4096)
+    #expect(Counter.growth(from: 100, to: belowZero) == nil)
+    #expect(Counter.growth(from: belowZero, to: 100) == nil)
+    #expect(Counter.growth(from: 350, to: 100) == nil)
+}

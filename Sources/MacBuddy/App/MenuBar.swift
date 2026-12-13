@@ -173,7 +173,7 @@ struct MenuBarPanel: View {
         }
     }
 
-    private func rate(_ bps: Double) -> String { Format.bytes(Int64(bps)) + "/s" }
+    private func rate(_ bps: Double) -> String { Format.bytes(Format.wholeBytes(bps)) + "/s" }
 }
 
 struct ShortcutButton: View {

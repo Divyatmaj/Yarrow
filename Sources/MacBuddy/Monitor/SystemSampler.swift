@@ -195,7 +195,7 @@ final class SystemSampler: @unchecked Sendable {
             var cpu = 0.0, wr = 0.0
             if dt > 0, let p = prevProc[pid] {
                 cpu = max(0, (u.cpuNs - p.cpuNs) / (dt * 1e9) * 100)
-                wr = u.writes >= p.writes ? Double(u.writes - p.writes) / dt : 0
+                wr = Double(Counter.growth(from: p.writes, to: u.writes) ?? 0) / dt
             }
             raw.append((pid, cpu, u.memory, wr))
         }
@@ -264,7 +264,7 @@ final class SystemSampler: @unchecked Sendable {
         }
         if r == 0 {
             let ns = Double(info.ri_user_time + info.ri_system_time) * timebase
-            return (ns, Int64(info.ri_phys_footprint), info.ri_diskio_byteswritten, info.ri_diskio_bytesread)
+            return (ns, Int64(clamping: info.ri_phys_footprint), info.ri_diskio_byteswritten, info.ri_diskio_bytesread)
         }
         return nil   // another user's process; see hiddenProcesses
     }
