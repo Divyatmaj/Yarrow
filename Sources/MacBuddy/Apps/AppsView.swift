@@ -8,7 +8,7 @@ struct AppsView: View {
         @Bindable var model = model
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
-                SectionHeader(title: "Apps", subtitle: "How big each app is, when you last opened it, and a clean uninstall that also removes the files it leaves behind.")
+                PageHeader(title: "Apps", subtitle: "How big each app is, when you last opened it, and a clean uninstall that also removes the files it leaves behind.")
                 HStack {
                     Toggle("Only apps not opened in", isOn: $model.onlyUnused)
                     Picker("", selection: $model.unusedDays) {
@@ -19,26 +19,20 @@ struct AppsView: View {
                     if model.isScanning { ProgressView().controlSize(.small) }
                     Button("Refresh") { Task { await model.scan() } }.disabled(model.isScanning)
                 }
-                if let m = model.message { Label(m, systemImage: "info.circle").foregroundStyle(.secondary) }
+                if let m = model.message { Notice(kind: .info, text: m) }
                 let total = model.visible.reduce(Int64(0)) { $0 + $1.size }
                 if !model.apps.isEmpty { Text("\(model.visible.count) apps · \(Format.bytes(total))").font(.headline) }
             }
-            .padding(24)
+            .padding(Space.page)
             Divider()
             Table(model.visible.sorted(using: sort), sortOrder: $sort) {
                 TableColumn("App", value: \.name) { a in
-                    HStack {
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: a.url.path)).resizable().frame(width: 22, height: 22)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(a.name)
-                            if let v = a.version { Text(v).font(.caption).foregroundStyle(.secondary) }
-                        }
-                    }
+                    RowLabel(file: a.url.path, title: a.name, detail: a.version)
                 }
                 TableColumn("Size", value: \.size) { a in Text(Format.bytes(a.size)).monospacedDigit() }.width(90)
                 TableColumn("Last opened") { a in
                     if let used = a.lastUsed {
-                        Text(Format.ago(used)).foregroundStyle(used < Date().addingTimeInterval(-90 * 86_400) ? .orange : .primary)
+                        Text(Format.ago(used))
                     } else {
                         Text("No record").foregroundStyle(.secondary)
                             .help("macOS hasn't recorded when this app was last opened (common for apps that update themselves).")
@@ -46,13 +40,14 @@ struct AppsView: View {
                 }.width(140)
                 TableColumn("") { a in
                     HStack {
-                        Button { FileActions.reveal(a.url) } label: { Image(systemName: "magnifyingglass") }.buttonStyle(.borderless)
+                        IconButton(symbol: "magnifyingglass", label: "Show in Finder") { FileActions.reveal(a.url) }
                         if !a.isApple {
                             Button("Uninstall…") { Task { await model.prepareUninstall(a) } }.controlSize(.small)
                         }
                     }
                 }.width(130)
             }
+            .scrollContentBackground(.hidden)
         }
         .task { if model.apps.isEmpty { await model.scan() } }
         .sheet(item: $model.uninstalling) { app in UninstallSheet(app: app) }
@@ -80,14 +75,13 @@ struct UninstallSheet: View {
             } else {
                 Text("Leftovers: \(Format.bytes(model.leftovers.filter { model.leftoverSelection.contains($0.id) }.reduce(0) { $0 + $1.size }))").font(.headline)
                 List(model.leftovers) { l in
-                    Toggle(isOn: Binding(
-                        get: { model.leftoverSelection.contains(l.id) },
-                        set: { if $0 { model.leftoverSelection.insert(l.id) } else { model.leftoverSelection.remove(l.id) } })) {
-                        HStack {
-                            Text(Format.shortPath(l.url)).lineLimit(1).truncationMode(.middle)
-                            Spacer()
-                            Text(Format.bytes(l.size)).monospacedDigit().foregroundStyle(.secondary)
+                    HStack {
+                        Checkbox(state: model.leftoverSelection.contains(l.id), label: l.url.lastPathComponent) {
+                            if model.leftoverSelection.remove(l.id) == nil { model.leftoverSelection.insert(l.id) }
                         }
+                        RowLabel(title: Format.shortPath(l.url))
+                        Spacer()
+                        Text(Format.bytes(l.size)).monospacedDigit().foregroundStyle(.secondary)
                     }
                 }
                 .frame(height: 200)
@@ -96,10 +90,11 @@ struct UninstallSheet: View {
                 Spacer()
                 Button("Cancel") { model.uninstalling = nil }.keyboardShortcut(.cancelAction)
                 Button("Uninstall") { Task { await model.confirmUninstall() } }
-                    .buttonStyle(.borderedProminent).disabled(model.loadingLeftovers)
+                    .buttonStyle(.destructive).disabled(model.loadingLeftovers)
             }
         }
-        .padding(24)
+        .padding(Space.page)
         .frame(width: 560)
+        .buttonStyle(.app)
     }
 }

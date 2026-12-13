@@ -4,10 +4,12 @@ import SwiftUI
 struct MacBuddyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
+    /// Table selection and focus rings use the Mac's accent colour. This makes it green inside Yarrow only.
+    init() { UserDefaults.standard.set(3, forKey: "AppleAccentColor") }
+
     var body: some Scene {
         Window("Yarrow", id: "main") {
             RootView()
-                .tint(.brandRed)
                 .environment(delegate.store.monitor)
                 .environment(delegate.store.cleanup)
                 .environment(delegate.store)
@@ -17,7 +19,8 @@ struct MacBuddyApp: App {
 
         MenuBarExtra {
             MenuBarPanel()
-                .tint(.brandRed)
+                .tint(.accentFill)
+                .buttonStyle(.app)
                 .environment(delegate.store.monitor)
                 .environment(delegate.store)
         } label: {
@@ -29,6 +32,7 @@ struct MacBuddyApp: App {
 
         Settings {
             SettingsView()
+                .tint(.accentFill)
                 .environment(delegate.store.monitor)
                 .environment(delegate.store)
         }
@@ -146,41 +150,87 @@ struct RootView: View {
     @Environment(AppStore.self) private var store
 
     var body: some View {
-        @Bindable var store = store
         NavigationSplitView {
-            List(selection: $store.section) {
-                HStack(spacing: 10) {
-                    SpiderMark().scaleEffect(0.34).frame(width: 34, height: 34)
-                    Text("Yarrow").font(.title3.weight(.bold))
-                }
-                .padding(.vertical, 4)
-                .selectionDisabled()
-                Section("Storage") {
-                    ForEach([SidebarSection.overview, .cleanup, .explorer, .largeFiles, .duplicates, .apps]) { s in
-                        Label(s.title, systemImage: s.icon).tag(s)
-                    }
-                }
-                Section("Performance") {
-                    ForEach([SidebarSection.activity, .health, .hardware, .startup, .history]) { s in
-                        Label(s.title, systemImage: s.icon).tag(s)
-                    }
-                }
-            }
-            .navigationSplitViewColumnWidth(min: 200, ideal: 220)
+            Sidebar().navigationSplitViewColumnWidth(min: 200, ideal: 220)
         } detail: {
-            switch store.section {
-            case .overview: OverviewView()
-            case .cleanup: CleanupView()
-            case .explorer: ExplorerView().environment(store.explorer)
-            case .largeFiles: LargeFilesView().environment(store.largeFiles)
-            case .duplicates: DuplicatesView().environment(store.duplicates)
-            case .apps: AppsView().environment(store.apps)
-            case .startup: StartupView().environment(store.startup)
-            case .health: MonitorView()
-            case .activity: ActivityView().environment(store.activity)
-            case .hardware: HardwareView().environment(store.hardware)
-            case .history: HistoryView()
+            Group {
+                switch store.section {
+                case .overview: OverviewView()
+                case .cleanup: CleanupView()
+                case .explorer: ExplorerView().environment(store.explorer)
+                case .largeFiles: LargeFilesView().environment(store.largeFiles)
+                case .duplicates: DuplicatesView().environment(store.duplicates)
+                case .apps: AppsView().environment(store.apps)
+                case .startup: StartupView().environment(store.startup)
+                case .health: MonitorView()
+                case .activity: ActivityView().environment(store.activity)
+                case .hardware: HardwareView().environment(store.hardware)
+                case .history: HistoryView()
+                }
             }
+            .buttonStyle(.app)
         }
+        .tint(.accentFill)
+    }
+}
+
+/// Drawn by hand because a system sidebar always highlights with the Mac's own accent colour.
+struct Sidebar: View {
+    @Environment(AppStore.self) private var store
+    @FocusState private var focused: Bool
+
+    private static let groups: [(title: String?, items: [SidebarSection])] = [
+        (nil, [.overview]),
+        ("Storage", [.cleanup, .explorer, .largeFiles, .duplicates, .apps]),
+        ("Performance", [.activity, .health, .hardware, .startup]),
+        ("Log", [.history]),
+    ]
+    private static let logo = Bundle.main.image(forResource: "yarrow-logo")
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 10) {
+                    if let logo = Self.logo {
+                        Image(nsImage: logo).resizable().interpolation(.high).frame(width: 30, height: 30).accessibilityHidden(true)
+                    }
+                    Text("Yarrow").font(.title3.weight(.semibold))
+                }
+                .padding(.horizontal, Space.s).padding(.bottom, Space.m)
+                ForEach(Self.groups, id: \.items) { group in
+                    if let title = group.title {
+                        Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            .padding(.horizontal, Space.s).padding(.top, 14).padding(.bottom, 2)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    ForEach(group.items) { row($0) }
+                }
+            }
+            .padding(.horizontal, 10).padding(.vertical, Space.s)
+        }
+        .focusable().focusEffectDisabled().focused($focused)
+        .onMoveCommand { move($0) }
+    }
+
+    private func row(_ s: SidebarSection) -> some View {
+        let selected = store.section == s
+        return Button { store.section = s; focused = true } label: {
+            HStack(spacing: Space.s) {
+                Image(systemName: s.icon).foregroundStyle(selected ? Color.accentText : .secondary).frame(width: 20)
+                Text(s.title).fontWeight(selected ? .medium : .regular)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Space.s).padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: Radius.control).fill(selected ? Color.accentFill.opacity(0.18) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func move(_ direction: MoveCommandDirection) {
+        let all = Self.groups.flatMap(\.items)
+        guard direction == .up || direction == .down, let i = all.firstIndex(of: store.section) else { return }
+        store.section = all[min(all.count - 1, max(0, i + (direction == .up ? -1 : 1)))]
     }
 }

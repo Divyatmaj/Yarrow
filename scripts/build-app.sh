@@ -11,11 +11,12 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/MacBuddy "$APP/Contents/MacOS/MacBuddy"
 
-if [[ ! -f build/AppIcon.icns || Resources/logo.svg -nt build/AppIcon.icns ]]; then
+if [[ ! -f build/AppIcon.icns || assets/yarrow-logo.png -nt build/AppIcon.icns ]]; then
   swift scripts/make-icon.swift build/AppIcon.iconset
   iconutil -c icns build/AppIcon.iconset -o build/AppIcon.icns
 fi
 cp build/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp assets/yarrow-logo.png "$APP/Contents/Resources/yarrow-logo.png"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

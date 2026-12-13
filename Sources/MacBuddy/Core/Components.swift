@@ -1,37 +1,116 @@
 import SwiftUI
 
-/// Shared visual building blocks so every screen looks like one app.
-struct SectionHeader: View {
+/// Title, one-line description and optional actions at the top of every page.
+struct PageHeader<Actions: View>: View {
     let title: String
     let subtitle: String
+    @ViewBuilder var actions: Actions
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.largeTitle.weight(.semibold))
-            Text(subtitle).foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: Space.l) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(title).font(.title.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(subtitle).foregroundStyle(.secondary).lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: Space.s) { actions }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-struct SafetyBadge: View {
-    let safety: Safety
-    var body: some View {
-        Text(safety.label)
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(safety == .safe ? Color.green.opacity(0.18) : Color.orange.opacity(0.2)))
-            .foregroundStyle(safety == .safe ? Color.green : Color.orange)
-    }
+extension PageHeader where Actions == EmptyView {
+    init(title: String, subtitle: String) { self.init(title: title, subtitle: subtitle) { EmptyView() } }
 }
 
 struct Card<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         content
-            .padding(16)
+            .padding(Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .controlBackgroundColor)))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: Radius.card).fill(Color.surface))
+            .overlay(RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Color.hairline))
+    }
+}
+
+/// The left side of every table or list row: an icon, a name and a smaller second line.
+struct RowLabel: View {
+    var symbol: String? = nil
+    var file: String? = nil
+    let title: String
+    var detail: String? = nil
+    var detailLines: Int? = 1
+    var tint: Color = .secondary
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let file {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: file)).resizable().frame(width: 22, height: 22)
+            } else if let symbol {
+                Image(systemName: symbol).font(.title3).foregroundStyle(tint).frame(width: 22)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).lineLimit(1).truncationMode(.middle)
+                if let detail {
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(detailLines).truncationMode(.middle)
+                        .fixedSize(horizontal: false, vertical: detailLines == nil)
+                }
+            }
+        }
+    }
+}
+
+/// A small neutral icon button for rows, such as Show in Finder.
+struct IconButton: View {
+    let symbol: String
+    let label: String
+    let action: () -> Void
+    @ViewState private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .foregroundStyle(hover ? .primary : .secondary)
+                .frame(width: 22, height: 20)
+                .background(RoundedRectangle(cornerRadius: Radius.control).fill(Color.primary.opacity(hover ? 0.08 : 0)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(label)
+        .accessibilityLabel(label)
+    }
+}
+
+/// One line of feedback: something finished, or something to watch out for.
+struct Notice: View {
+    enum Kind { case done, info, warning }
+    let kind: Kind
+    let text: String
+
+    var body: some View {
+        Label {
+            Text(text).foregroundStyle(kind == .warning ? Color.warning : .primary)
+        } icon: {
+            switch kind {
+            case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentText)
+            case .info: Image(systemName: "info.circle").foregroundStyle(.secondary)
+            case .warning: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.warning)
+            }
+        }
+    }
+}
+
+struct SafetyBadge: View {
+    let safety: Safety
+    var body: some View {
+        let tint: Color = safety == .safe ? .secondary : .warning
+        Text(safety.label)
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Capsule().fill(tint.opacity(0.16)))
+            .foregroundStyle(tint)
     }
 }
 
@@ -39,7 +118,7 @@ struct StatTile: View {
     let title: String
     let value: String
     var caption: String? = nil
-    var tint: Color = .brand
+    var tint: Color = .primary
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 6) {
@@ -54,43 +133,60 @@ struct StatTile: View {
 /// Horizontal proportional bar used in lists (sizes, CPU shares…).
 struct ShareBar: View {
     let fraction: Double
-    var tint: Color = .brand
+    var tint: Color = .accentFill
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.07))
-                Capsule().fill(tint.gradient).frame(width: max(2, geo.size.width * min(1, max(0, fraction))))
+                Capsule().fill(Color.track)
+                Capsule().fill(tint).frame(width: max(2, geo.size.width * min(1, max(0, fraction))))
             }
         }
-        .frame(height: 6)
+        .frame(height: 5)
+        .accessibilityHidden(true)
     }
 }
 
-/// Tri-state checkbox (nil = mixed).
-struct TriCheckbox: View {
+/// Checkbox used in every list (nil = some of the items inside are selected).
+struct Checkbox: View {
     let state: Bool?
+    let label: String
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: state == true ? "checkmark.square.fill" : (state == nil ? "minus.square.fill" : "square"))
-                .foregroundStyle(state == false ? Color.secondary : Color.brand)
-                .font(.title3)
+            Group {
+                if state == false {
+                    Image(systemName: "square").foregroundStyle(.secondary)
+                } else {
+                    Image(systemName: state == true ? "checkmark.square.fill" : "minus.square.fill")
+                        .symbolRenderingMode(.palette).foregroundStyle(Color.onAccent, Color.accentFill)
+                }
+            }
+            .font(.title3).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(state == true ? "Selected" : (state == nil ? "Partly selected" : "Not selected"))
     }
 }
 
-struct EmptyStateView: View {
+struct EmptyStateView<Action: View>: View {
     let icon: String
     let title: String
     let message: String
+    @ViewBuilder var action: Action
+
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: icon).font(.system(size: 40)).foregroundStyle(.tertiary)
+            Image(systemName: icon).font(.system(size: 36, weight: .light)).foregroundStyle(.tertiary)
             Text(title).font(.title3.weight(.semibold))
             Text(message).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 420)
+            action.padding(.top, Space.xs)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding()
     }
+}
+
+extension EmptyStateView where Action == EmptyView {
+    init(icon: String, title: String, message: String) { self.init(icon: icon, title: title, message: message) { EmptyView() } }
 }

@@ -1,4 +1,4 @@
-<img src="Resources/logo.svg" width="96" alt="">
+<img src="assets/yarrow-logo.png" width="96" alt="">
 
 # Yarrow
 

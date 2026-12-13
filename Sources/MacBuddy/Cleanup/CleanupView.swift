@@ -8,11 +8,11 @@ struct CleanupView: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 16) {
-                SectionHeader(title: "Smart Cleanup",
+                PageHeader(title: "Smart Cleanup",
                               subtitle: "Space that's safe to reclaim — caches, build leftovers, old installers. Everything goes to the Trash first, so nothing is lost by accident.")
                 header
             }
-            .padding(24)
+            .padding(Space.page)
             Divider()
             content
         }
@@ -40,7 +40,7 @@ struct CleanupView: View {
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     if let outcome = model.lastOutcome {
-                        Label(outcome, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                        Notice(kind: .done, text: outcome)
                     } else if model.lastScan != nil {
                         Text("Found \(Format.bytes(model.totalBytes)) you could reclaim").font(.headline)
                     } else {
@@ -49,11 +49,10 @@ struct CleanupView: View {
                 }
                 Spacer()
                 Button(model.lastScan == nil ? "Scan" : "Rescan") { Task { await model.scan() } }
-                    .controlSize(.large)
+                    .buttonStyle(AppButtonStyle(kind: model.lastScan == nil ? .primary : .secondary))
                 if !model.categories.isEmpty {
                     Button("Clean \(Format.bytes(model.selectedBytes))") { confirming = true }
-                        .controlSize(.large)
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.destructive)
                         .disabled(model.selected.isEmpty)
                 }
             }
@@ -78,20 +77,20 @@ struct CleanupView: View {
                     }
                 }
             }
-            .listStyle(.inset)
+            .listStyle(.inset).scrollContentBackground(.hidden)
         }
     }
 
     private func categoryRow(_ cat: JunkCategory) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            TriCheckbox(state: model.state(of: cat)) { model.toggle(category: cat) }
-            Image(systemName: cat.rule.icon).font(.title2).frame(width: 30).foregroundStyle(Color.brand)
+            Checkbox(state: model.state(of: cat), label: cat.rule.title) { model.toggle(category: cat) }
+            Image(systemName: cat.rule.icon).font(.title3).foregroundStyle(.secondary).frame(width: 22)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(cat.rule.title).font(.headline)
                     SafetyBadge(safety: cat.rule.safety)
                     if cat.rule.permanent {
-                        Text("Permanent").font(.caption2.weight(.semibold)).foregroundStyle(.red)
+                        Text("Permanent").font(.caption2.weight(.semibold)).foregroundStyle(Color.danger)
                     }
                 }
                 Text(cat.rule.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -102,7 +101,7 @@ struct CleanupView: View {
                 Button(expanded.contains(cat.id) ? "Hide \(cat.items.count)" : "Show \(cat.items.count)") {
                     if expanded.contains(cat.id) { expanded.remove(cat.id) } else { expanded.insert(cat.id) }
                 }
-                .buttonStyle(.link).font(.caption)
+                .buttonStyle(.quiet).font(.caption)
             }
         }
         .padding(.vertical, 6)
@@ -110,15 +109,13 @@ struct CleanupView: View {
 
     private func itemRow(_ item: JunkItem) -> some View {
         HStack(spacing: 10) {
-            Toggle("", isOn: Binding(
-                get: { model.selected.contains(item.id) },
-                set: { on in if on { model.selected.insert(item.id) } else { model.selected.remove(item.id) } }))
-                .labelsHidden().toggleStyle(.checkbox)
-            Text(Format.shortPath(item.url)).lineLimit(1).truncationMode(.middle).font(.callout)
+            Checkbox(state: model.selected.contains(item.id), label: item.url.lastPathComponent) {
+                if model.selected.remove(item.id) == nil { model.selected.insert(item.id) }
+            }
+            RowLabel(title: Format.shortPath(item.url)).font(.callout)
             Spacer()
             Text(Format.bytes(item.size)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
-            Button { FileActions.reveal(item.url) } label: { Image(systemName: "magnifyingglass") }
-                .buttonStyle(.borderless).help("Show in Finder")
+            IconButton(symbol: "magnifyingglass", label: "Show in Finder") { FileActions.reveal(item.url) }
         }
         .padding(.leading, 44)
     }

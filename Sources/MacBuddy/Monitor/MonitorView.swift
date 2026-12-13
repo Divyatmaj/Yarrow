@@ -11,15 +11,8 @@ extension ProcessInfo.ThermalState {
         @unknown default: "Unknown"
         }
     }
-    var color: Color {
-        switch self {
-        case .nominal: .green
-        case .fair: .yellow
-        case .serious: .orange
-        case .critical: .red
-        @unknown default: .gray
-        }
-    }
+    /// Neutral while all is well, amber once macOS reports real heat.
+    var tint: Color { self == .serious || self == .critical ? .warning : .primary }
 }
 
 struct MonitorView: View {
@@ -31,7 +24,7 @@ struct MonitorView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                SectionHeader(title: "Health & Heat",
+                PageHeader(title: "Health & Heat",
                               subtitle: "Live load, and a plain-English record of every time your Mac got hot, froze or slowed down — with the cause.")
                 if let s = monitor.latest {
                     stats(s)
@@ -43,7 +36,7 @@ struct MonitorView: View {
                 }
                 incidentsSection
             }
-            .padding(24)
+            .padding(Space.page)
         }
         .onAppear { if store.autoDiagnose { store.autoDiagnose = false; diagnosis = monitor.diagnoseNow() } }
         .onChange(of: store.autoDiagnose) { if store.autoDiagnose { store.autoDiagnose = false; diagnosis = monitor.diagnoseNow() } }
@@ -51,11 +44,11 @@ struct MonitorView: View {
 
     private func stats(_ s: Snapshot) -> some View {
         HStack(spacing: 12) {
-            StatTile(title: "CPU", value: Format.percent(s.cpuTotal), caption: "\(ProcessInfo.processInfo.activeProcessorCount) cores", tint: s.cpuTotal > 75 ? .orange : .brand)
+            StatTile(title: "CPU", value: Format.percent(s.cpuTotal), caption: "\(ProcessInfo.processInfo.activeProcessorCount) cores", tint: s.cpuTotal > 75 ? .warning : .primary)
             StatTile(title: "Memory", value: Format.memory(s.memUsed),
                      caption: "of \(Format.memory(s.memTotal))" + (s.swapUsed > 0 ? " · \(Format.memory(s.swapUsed)) swap" : ""),
-                     tint: s.memPressure >= 2 ? .orange : .brand)
-            StatTile(title: "Temperature", value: s.thermal.label, caption: s.thermal == .nominal ? "No throttling" : "macOS is managing heat", tint: s.thermal.color)
+                     tint: s.memPressure >= 2 ? .warning : .primary)
+            StatTile(title: "Temperature", value: s.thermal.label, caption: s.thermal == .nominal ? "No throttling" : "macOS is managing heat", tint: s.thermal.tint)
             StatTile(title: "Power", value: s.batteryPercent.map { "\($0)%" } ?? "AC",
                      caption: s.charging ? "Charging" : (s.onBattery ? "On battery" : "Plugged in"))
             StatTile(title: "Yarrow itself", value: Format.percent(s.selfCPU, digits: 1),
@@ -69,9 +62,9 @@ struct MonitorView: View {
                 Text("CPU — last 10 minutes").font(.headline)
                 Chart(monitor.history, id: \.date) { s in
                     AreaMark(x: .value("Time", s.date), y: .value("CPU", s.cpuTotal))
-                        .foregroundStyle(Color.brand.opacity(0.25).gradient)
+                        .foregroundStyle(Color.accentFill.opacity(0.15))
                     LineMark(x: .value("Time", s.date), y: .value("CPU", s.cpuTotal))
-                        .foregroundStyle(Color.brand)
+                        .foregroundStyle(Color.accentFill)
                 }
                 .chartYScale(domain: 0...100)
                 .chartYAxis { AxisMarks(values: [0, 50, 100]) { v in AxisGridLine(); AxisValueLabel { Text("\(v.as(Int.self) ?? 0)%") } } }
@@ -87,7 +80,7 @@ struct MonitorView: View {
                     Text("Why is my Mac slow or warm right now?").font(.headline)
                     Spacer()
                     Button(diagnosis == nil ? "Diagnose" : "Diagnose again") { diagnosis = monitor.diagnoseNow() }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.primary)
                 }
                 if let d = diagnosis {
                     Text(d.headline)
@@ -111,7 +104,7 @@ struct MonitorView: View {
                             Text(info.what).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         .frame(width: 320, alignment: .leading)
-                        ShareBar(fraction: a.cpu / maxCPU, tint: a.cpu > 100 ? .orange : .brand)
+                        ShareBar(fraction: a.cpu / maxCPU)
                         Text(Format.percent(a.cpu)).font(.callout.monospacedDigit()).frame(width: 60, alignment: .trailing)
                         Text(Format.memory(a.memory)).font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 70, alignment: .trailing)
                     }
@@ -124,9 +117,9 @@ struct MonitorView: View {
     private var incidentsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("What happened").font(.title2.weight(.semibold))
+                Text("What happened").font(.headline)
                 Spacer()
-                if !monitor.incidents.isEmpty { Button("Clear history") { monitor.clearIncidents() }.buttonStyle(.link) }
+                if !monitor.incidents.isEmpty { Button("Clear history") { monitor.clearIncidents() }.buttonStyle(.quiet) }
             }
             if monitor.incidents.isEmpty {
                 Text("No heat, freezes or overloads recorded yet. Yarrow keeps watching quietly in the menu bar and will explain anything that happens.")
@@ -156,7 +149,7 @@ struct CulpritRow: View {
             Label(culprit.advice, systemImage: "arrow.turn.down.right").font(.caption)
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.04)))
+        .background(RoundedRectangle(cornerRadius: Radius.control).fill(Color.primary.opacity(0.04)))
     }
 }
 
@@ -164,14 +157,14 @@ struct IncidentCard: View {
     let incident: Incident
     let expanded: Bool
     let toggle: () -> Void
-    var tint: Color { incident.kind.severity >= 3 ? .red : (incident.kind.severity == 2 ? .orange : .yellow) }
+    var tint: Color { incident.kind.severity >= 2 ? .warning : .secondary }
 
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
                 Button(action: toggle) {
                     HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: incident.kind.icon).font(.title2).foregroundStyle(tint).frame(width: 28)
+                        Image(systemName: incident.kind.icon).font(.title3).foregroundStyle(tint).frame(width: 22)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(incident.title).font(.headline)
                             Text(incident.summary).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.leading)

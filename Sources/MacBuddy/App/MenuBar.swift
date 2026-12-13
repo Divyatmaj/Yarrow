@@ -76,8 +76,8 @@ struct MenuBarPanel: View {
                 Text(s.thermal.label)
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Capsule().fill(s.thermal.color.opacity(0.2)))
-                    .foregroundStyle(s.thermal.color)
+                    .background(Capsule().fill(s.thermal.tint.opacity(0.16)))
+                    .foregroundStyle(s.thermal.tint)
             }
         }
     }
@@ -86,23 +86,23 @@ struct MenuBarPanel: View {
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 7) {
             GridRow {
                 Label("CPU", systemImage: "cpu").foregroundStyle(.secondary)
-                ShareBar(fraction: s.cpuTotal / 100, tint: s.cpuTotal > 75 ? .orange : .brand)
+                ShareBar(fraction: s.cpuTotal / 100, tint: s.cpuTotal > 75 ? .warning : .accentFill)
                 Text(Format.percent(s.cpuTotal)).monospacedDigit().gridColumnAlignment(.trailing)
             }
             GridRow {
                 Label("Memory", systemImage: "memorychip").foregroundStyle(.secondary)
-                ShareBar(fraction: Double(s.memUsed) / Double(max(1, s.memTotal)), tint: s.memPressure >= 2 ? .orange : .brand)
+                ShareBar(fraction: Double(s.memUsed) / Double(max(1, s.memTotal)), tint: s.memPressure >= 2 ? .warning : .accentFill)
                 Text("\(Format.memory(s.memUsed))").monospacedDigit()
             }
             GridRow {
                 Label("Disk", systemImage: "internaldrive").foregroundStyle(.secondary)
-                ShareBar(fraction: Double(disk.used) / Double(max(1, disk.total)), tint: disk.available < 20_000_000_000 ? .orange : .brand)
+                ShareBar(fraction: Double(disk.used) / Double(max(1, disk.total)), tint: disk.available < 20_000_000_000 ? .warning : .accentFill)
                 Text("\(Format.bytes(disk.available)) free").monospacedDigit()
             }
             if let pct = s.batteryPercent {
                 GridRow {
                     Label("Battery", systemImage: s.charging ? "battery.100.bolt" : "battery.75").foregroundStyle(.secondary)
-                    ShareBar(fraction: Double(pct) / 100, tint: pct < 20 ? .red : .green)
+                    ShareBar(fraction: Double(pct) / 100, tint: pct < 20 ? .warning : .accentFill)
                     Text("\(pct)%").monospacedDigit()
                 }
             }
@@ -133,7 +133,7 @@ struct MenuBarPanel: View {
                     Text(a.group).lineLimit(1)
                     Spacer()
                     Text(Format.memory(a.memory)).font(.caption).foregroundStyle(.tertiary)
-                    Text(Format.percent(a.cpu)).monospacedDigit().foregroundStyle(a.cpu > 100 ? .orange : .secondary)
+                    Text(Format.percent(a.cpu)).monospacedDigit().foregroundStyle(.secondary)
                         .frame(width: 50, alignment: .trailing)
                 }
                 .font(.callout)
@@ -167,8 +167,8 @@ struct MenuBarPanel: View {
             if let s = monitor.latest {
                 Text("uses \(Format.percent(s.selfCPU, digits: 1)) CPU").font(.caption2).foregroundStyle(.tertiary)
             }
-            SettingsLink { Image(systemName: "gearshape") }.buttonStyle(.borderless)
-            Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }.buttonStyle(.borderless).help("Quit Yarrow")
+            SettingsLink { Image(systemName: "gearshape").foregroundStyle(.secondary) }.buttonStyle(.plain).help("Settings")
+            IconButton(symbol: "power", label: "Quit Yarrow") { NSApp.terminate(nil) }
         }
     }
 
