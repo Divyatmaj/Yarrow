@@ -85,7 +85,7 @@ struct CleanupView: View {
     private func categoryRow(_ cat: JunkCategory) -> some View {
         HStack(alignment: .top, spacing: 12) {
             TriCheckbox(state: model.state(of: cat)) { model.toggle(category: cat) }
-            Image(systemName: cat.rule.icon).font(.title2).frame(width: 30).foregroundStyle(Color.accentColor)
+            Image(systemName: cat.rule.icon).font(.title2).frame(width: 30).foregroundStyle(Color.brand)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(cat.rule.title).font(.headline)

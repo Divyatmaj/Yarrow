@@ -39,7 +39,7 @@ struct StatTile: View {
     let title: String
     let value: String
     var caption: String? = nil
-    var tint: Color = .accentColor
+    var tint: Color = .brand
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 6) {
@@ -54,7 +54,7 @@ struct StatTile: View {
 /// Horizontal proportional bar used in lists (sizes, CPU shares…).
 struct ShareBar: View {
     let fraction: Double
-    var tint: Color = .accentColor
+    var tint: Color = .brand
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
@@ -73,7 +73,7 @@ struct TriCheckbox: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: state == true ? "checkmark.square.fill" : (state == nil ? "minus.square.fill" : "square"))
-                .foregroundStyle(state == false ? Color.secondary : Color.accentColor)
+                .foregroundStyle(state == false ? Color.secondary : Color.brand)
                 .font(.title3)
         }
         .buttonStyle(.plain)

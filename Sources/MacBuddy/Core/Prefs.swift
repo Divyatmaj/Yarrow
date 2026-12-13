@@ -35,6 +35,7 @@ enum Prefs {
         set { d.set(newValue, forKey: "didOfferLoginItem") }
     }
 
+    /// Still named after the app's first name, so existing history and incidents are kept.
     static var supportDirectory: URL {
         let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Mac Buddy", isDirectory: true)

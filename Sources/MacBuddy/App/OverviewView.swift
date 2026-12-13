@@ -46,7 +46,7 @@ struct OverviewView: View {
                 Text("Storage").font(.headline)
                 Chart {
                     SectorMark(angle: .value("Used", disk.used), innerRadius: .ratio(0.68), angularInset: 2)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.brand)
                     SectorMark(angle: .value("Free", disk.available), innerRadius: .ratio(0.68), angularInset: 2)
                         .foregroundStyle(Color.primary.opacity(0.1))
                 }
@@ -71,7 +71,7 @@ struct OverviewView: View {
                     if let s = monitor.latest {
                         HStack(spacing: 18) {
                             Label(Format.percent(s.cpuTotal) + " CPU", systemImage: "cpu")
-                            Label(Format.bytes(s.memUsed) + " memory", systemImage: "memorychip")
+                            Label(Format.memory(s.memUsed) + " memory", systemImage: "memorychip")
                             Label(s.thermal.label, systemImage: "thermometer.medium").foregroundStyle(s.thermal.color)
                         }
                         if let top = s.apps.first, top.cpu > 20 {
@@ -124,7 +124,7 @@ struct OverviewView: View {
             ForEach(insights) { i in
                 Card {
                     HStack(alignment: .top, spacing: 12) {
-                        Image(systemName: i.icon).font(.title2).foregroundStyle(Color.accentColor).frame(width: 30)
+                        Image(systemName: i.icon).font(.title2).foregroundStyle(Color.brand).frame(width: 30)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(i.title).font(.headline)
                             Text(i.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

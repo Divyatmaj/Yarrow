@@ -8,7 +8,7 @@ struct DuplicatesView: View {
         @Bindable var model = model
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
-                SectionHeader(title: "Duplicates", subtitle: "Files that are byte-for-byte identical. Mac Buddy picks one copy to keep in each group (preferring the original, not the one in Downloads) — you can change it.")
+                SectionHeader(title: "Duplicates", subtitle: "Files that are byte-for-byte identical. Yarrow picks one copy to keep in each group (preferring the original, not the one in Downloads) — you can change it.")
                 HStack(spacing: 14) {
                     Button {
                         let panel = NSOpenPanel()
@@ -41,7 +41,7 @@ struct DuplicatesView: View {
             Divider()
             if model.groups.isEmpty && !model.isScanning {
                 EmptyStateView(icon: "square.on.square", title: "No duplicates found yet",
-                               message: "Mac Buddy compares sizes first, then the start and end of files, and only fully reads files that could be identical — so it stays light even on big folders.")
+                               message: "Yarrow compares sizes first, then the start and end of files, and only fully reads files that could be identical — so it stays light even on big folders.")
             } else {
                 List {
                     ForEach(model.groups) { g in

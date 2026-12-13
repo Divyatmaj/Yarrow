@@ -6,7 +6,7 @@ struct HistoryView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "Cleanup History", subtitle: "Everything Mac Buddy has removed. Items moved to the Trash can be restored from Finder until you empty it.")
+                SectionHeader(title: "Cleanup History", subtitle: "Everything Yarrow has removed. Items moved to the Trash can be restored from Finder until you empty it.")
                 Text("Total freed: \(Format.bytes(records.reduce(0) { $0 + $1.bytes }))").font(.headline)
             }
             .padding(24)

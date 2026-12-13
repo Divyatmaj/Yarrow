@@ -51,7 +51,10 @@ enum DevHooks {
         try? await Task.sleep(for: .seconds(max(0, 20 - Date().timeIntervalSince(t0))))  // let the monitor collect samples
         for section in SidebarSection.allCases {
             store.section = section
+            if section == .activity { store.activity.open = ["Finder"] }  // show one app's processes
             let root = RootView()
+                .tint(.brandRed)
+                .background(Color(nsColor: .windowBackgroundColor))
                 .environment(store.monitor).environment(store.cleanup).environment(store)
                 .environment(\.colorScheme, .dark)
             let host = NSHostingView(rootView: root)

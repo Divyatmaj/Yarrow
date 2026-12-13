@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import ServiceManagement
 
-/// Global keyboard shortcut (⌃⌥M) that brings Mac Buddy forward from anywhere.
+/// Global keyboard shortcut (⌃⌥M) that brings Yarrow forward from anywhere.
 /// Uses Carbon hot keys, which need no Accessibility permission.
 enum HotKey {
     nonisolated(unsafe) static var handler: (() -> Void)?
@@ -49,5 +49,5 @@ enum LoginItem {
 /// SwiftUI names the window after the scene id (sometimes with a suffix).
 func isMainWindow(_ w: NSWindow) -> Bool {
     if let id = w.identifier?.rawValue, id == "main" || id.hasPrefix("main-") { return true }
-    return w.title == "Mac Buddy" && !(w is NSPanel)
+    return w.title == "Yarrow" && !(w is NSPanel)
 }

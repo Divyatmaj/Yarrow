@@ -67,7 +67,7 @@ final class MonitorModel {
         var all = before; all.append(s)
         let culprits = topCulprits(in: all, limit: 4)
         var ctx = contextNotes(culprits: culprits, snapshots: all)
-        ctx.insert("Mac Buddy expected to check in every \(Int(expected)) s but was blocked for \(Int(gap)) s.", at: 0)
+        ctx.insert("Yarrow expected to check in every \(Int(expected)) s but was blocked for \(Int(gap)) s.", at: 0)
         fire(.stall,
              title: "Your Mac froze for about \(Int(gap)) seconds",
              summary: culprits.first.map { "The system was overloaded — most likely by \($0.name)." } ?? "The system was overloaded.",
@@ -119,7 +119,7 @@ final class MonitorModel {
             fire(.memory, title: s.memPressure >= 4 ? "Your Mac is out of memory" : "Memory is running low",
                  summary: "macOS is compressing memory and swapping to disk, which makes everything slower and warmer.",
                  culprits: Array(mem),
-                 context: ["\(Format.bytes(s.memUsed)) of \(Format.bytes(s.memTotal)) in use, \(Format.bytes(s.swapUsed)) swapped to disk."],
+                 context: ["\(Format.memory(s.memUsed)) of \(Format.memory(s.memTotal)) in use, \(Format.memory(s.swapUsed)) swapped to disk."],
                  cooldown: 900)
         }
 
@@ -167,7 +167,7 @@ final class MonitorModel {
         }
         let n = Double(snaps.count)
         return agg.map { (key: $0.key, cpu: $0.value.cpu / n, mem: $0.value.mem, writes: $0.value.writes, names: $0.value.names) }
-            .filter { $0.cpu > 5 && $0.key != "Mac Buddy" }
+            .filter { $0.cpu > 5 && $0.key != "Yarrow" }
             .sorted { $0.cpu > $1.cpu }
             .prefix(limit)
             .map { e in
@@ -214,7 +214,7 @@ final class MonitorModel {
         }
         if let last = snapshots.last {
             if last.charging { notes.append("The Mac was charging, which adds battery heat on top of the CPU load.") }
-            if last.memPressure >= 2 { notes.append("Memory was also tight (\(Format.bytes(last.swapUsed)) swapped), adding disk work.") }
+            if last.memPressure >= 2 { notes.append("Memory was also tight (\(Format.memory(last.swapUsed)) swapped), adding disk work.") }
         }
         let avg = average(snapshots.map(\.cpuTotal))
         if avg > 0 { notes.append("Average total CPU during this period: \(Int(avg))%.") }

@@ -12,6 +12,11 @@ enum Format {
         byteFormatter.string(fromByteCount: max(0, value))
     }
 
+    /// Memory in binary units, so it matches Activity Monitor and "16 GB" reads as 16 GB.
+    static func memory(_ value: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: max(0, value), countStyle: .memory)
+    }
+
     static func percent(_ value: Double, digits: Int = 0) -> String {
         String(format: "%.\(digits)f%%", value)
     }
