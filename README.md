@@ -1,4 +1,4 @@
-<img src="assets/yarrow-logo.png" width="96" alt="">
+<img src="assets/yarrow-logo.png" width="104" alt="Yarrow logo: a pixel cat with one big eye">
 
 # Yarrow
 
