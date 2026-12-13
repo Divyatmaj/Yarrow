@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AppsView: View {
     @Environment(AppsModel.self) private var model
-    @State private var sort = [KeyPathComparator(\InstalledApp.size, order: .reverse)]
+    @ViewState private var sort = [KeyPathComparator(\InstalledApp.size, order: .reverse)]
 
     var body: some View {
         @Bindable var model = model

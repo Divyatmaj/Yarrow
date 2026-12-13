@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct HistoryView: View {
-    @State private var records: [FileActions.HistoryRecord] = []
+    @ViewState private var records: [FileActions.HistoryRecord] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

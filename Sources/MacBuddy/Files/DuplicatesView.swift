@@ -2,7 +2,7 @@ import SwiftUI
 
 struct DuplicatesView: View {
     @Environment(DuplicatesModel.self) private var model
-    @State private var confirming = false
+    @ViewState private var confirming = false
 
     var body: some View {
         @Bindable var model = model

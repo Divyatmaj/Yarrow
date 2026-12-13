@@ -3,11 +3,11 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(MonitorModel.self) private var monitor
     @Environment(AppStore.self) private var store
-    @State private var atLogin = LoginItem.isEnabled
-    @State private var loginError: String?
-    @State private var gentle = Prefs.gentleScanning
-    @State private var notify = Prefs.notificationsEnabled
-    @State private var interval = Prefs.sampleInterval
+    @ViewState private var atLogin = LoginItem.isEnabled
+    @ViewState private var loginError: String?
+    @ViewState private var gentle = Prefs.gentleScanning
+    @ViewState private var notify = Prefs.notificationsEnabled
+    @ViewState private var interval = Prefs.sampleInterval
 
     var body: some View {
         Form {

@@ -2,8 +2,8 @@ import SwiftUI
 
 struct CleanupView: View {
     @Environment(CleanupModel.self) private var model
-    @State private var expanded: Set<String> = []
-    @State private var confirming = false
+    @ViewState private var expanded: Set<String> = []
+    @ViewState private var confirming = false
 
     var body: some View {
         VStack(spacing: 0) {

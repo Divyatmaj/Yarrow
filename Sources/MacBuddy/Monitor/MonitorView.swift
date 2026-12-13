@@ -25,8 +25,8 @@ extension ProcessInfo.ThermalState {
 struct MonitorView: View {
     @Environment(MonitorModel.self) private var monitor
     @Environment(AppStore.self) private var store
-    @State private var diagnosis: MonitorModel.Diagnosis?
-    @State private var openIncident: Incident.ID?
+    @ViewState private var diagnosis: MonitorModel.Diagnosis?
+    @ViewState private var openIncident: Incident.ID?
 
     var body: some View {
         ScrollView {
