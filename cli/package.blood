@@ -1,0 +1,7 @@
+Package {
+    name: "yarrow"
+    version: "0.1.0"
+    entry: "yarrow.main"
+    toolchain: "0.0.28"
+    caps: [.Env, .Fs, .Stdio]
+}

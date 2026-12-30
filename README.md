@@ -43,6 +43,10 @@ Headless check of the engines (deletes nothing): `.build/release/MacBuddy --self
 
 Tests: `./scripts/test.sh`. In views, use `@ViewState` instead of `@State`, so the app keeps building without full Xcode.
 
+## Terminal command
+
+[`cli/`](cli/README.md) has a small `yarrow` command that lists big files and duplicates. It's an experiment written in Blood, and the app doesn't depend on it.
+
 ## Updates
 
 Yarrow checks this repo's releases every few hours. When there's a newer one it sends a notification and shows **Update now** in the sidebar; one click downloads it, swaps the app and reopens it. You can turn the checks off in Settings. Version 0.1.0 doesn't have this, so it has to be replaced by hand once.

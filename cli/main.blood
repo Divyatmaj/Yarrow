@@ -1,0 +1,56 @@
+/// `yarrow`: Yarrow's file finders for the terminal. It only reads, and never deletes anything.
+namespace yarrow
+
+@derive(cli.Command)
+pub enum Command {
+    @cli.Command(help: "List the biggest files")
+    Big {
+        @cli.Command(default: "100", value_name: "MB", help: "Smallest file to list")
+        min_mb: u32,
+        @cli.Command(default: "20", value_name: "N", help: "How many to show")
+        top: u64,
+        @cli.Command(positional: true, value_name: "FOLDER", help: "Where to look (default: your home folder)")
+        folder: Option<str>,
+    }
+    @cli.Command(help: "Find identical files, and say which copy to keep")
+    Dupes {
+        @cli.Command(default: "1000", value_name: "KB", help: "Smallest file to compare")
+        min_kb: u32,
+        @cli.Command(default: "20", value_name: "N", help: "How many groups to show")
+        top: u64,
+        @cli.Command(positional: true, value_name: "FOLDER", help: "Where to look (default: your home folder)")
+        folder: Option<str>,
+    }
+}
+
+/// The report for `cmd`.
+pub fn run(cmd: Command, home: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    match cmd {
+        .Big { min_mb, top, folder } => {
+            big_text(scan(folder.clone() ?? home, min_mb.to_u64() * 1_000_000)?, top, home)
+        }
+        .Dupes { min_kb, top, folder } => {
+            // Empty files are all identical, and deleting them frees nothing.
+            let s = scan(folder.clone() ?? home, std.num.max(min_kb.to_u64() * 1000, 1))?
+            let unreadable = s.unreadable
+            let d = find_dupes(move s.files)
+            d.unreadable += unreadable
+            dupes_text(d, top, home)
+        }
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    try {
+        let cmd = cli.parse_versioned<Command>("yarrow", "0.1.0", std.os.args())?
+        let home = std.sys.Env.var("HOME") ?? "."
+        std.sys.Stdio.write_out(run(cmd, home)?)?
+        0
+    } catch {
+        std.sys.IoError { path, kind } => {
+            std.sys.Stdio.eprintln("yarrow: ${path_text(path, "")}: $kind")
+            1
+        }
+        u => cli.report(u)
+    }
+}

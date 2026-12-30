@@ -1,0 +1,72 @@
+/// The text that the commands print.
+namespace yarrow
+
+/// Decimal units, like Finder and the app: `1.5 GB`.
+pub fn bytes_text(n: u64) -> str {
+    if n == 1 { return "1 byte" }
+    if n < 1000 { return "$n bytes" }
+    let unit: u64 = 1000
+    let names = ["KB", "MB", "GB", "TB"]
+    let i: u64 = 0
+    while i < 3 && n >= unit * 1000 - unit / 20 {
+        unit *= 1000
+        i += 1
+    }
+    // Rounded to one decimal without overflowing near the top of u64.
+    let tenth = unit / 10
+    let tenths = n / tenth + (if n % tenth >= tenth / 2 { 1 } else { 0 })
+    let name = names[i]
+    if tenths % 10 == 0 { "${tenths / 10} $name" } else { "${tenths / 10}.${tenths % 10} $name" }
+}
+
+/// `path` with `~` for the home folder. Control characters become `?`, because a file name must
+/// not be able to send commands to the terminal.
+pub fn path_text(path: str, home: str) -> str {
+    let short = if !home.is_empty() && path.starts_with("$home/") { "~${path[home.len()..]}" } else { path.clone() }
+    let out = ""
+    for c in short.chars() {
+        let code: u32 = c
+        if code < 32 || (code >= 127 && code < 160) { out.push("?") } else { std.text.push_char(mut out, c) }
+    }
+    out
+}
+
+priv fn push_unreadable(mut out: str, n: u64) {
+    if n > 0 { out.push("\nCouldn't read $n ${if n == 1 { "item" } else { "items" }}, so this may be incomplete.\n") }
+}
+
+priv fn pad(s: str) -> str {
+    let out = ""
+    for _ in s.len()..std.num.max(s.len(), 10) { out.push(" ") }
+    out.push(s)
+    out
+}
+
+pub fn big_text(move s: Scan, top: u64, home: str) -> str {
+    s.files.sort_by { a, b => b.size.cmp(a.size) }
+    let out = ""
+    if s.files.is_empty() { out.push("No files that big.\n") }
+    for i in 0..std.num.min(top, s.files.len()) {
+        out.push("${pad(bytes_text(s.files[i].size))}  ${path_text(s.files[i].path, home)}\n")
+    }
+    if s.files.len() > top { out.push("...and ${s.files.len() - top} more. Use --top to see them.\n") }
+    push_unreadable(mut out, s.unreadable)
+    out
+}
+
+pub fn dupes_text(d: Dupes, top: u64, home: str) -> str {
+    let out = ""
+    let total: u64 = 0
+    for g in d.groups { total += g.wasted() }
+    if d.groups.is_empty() { out.push("No duplicates.\n") }
+    for i in 0..std.num.min(top, d.groups.len()) {
+        out.push("${bytes_text(d.groups[i].wasted())} extra (${d.groups[i].files.len()} copies of ${bytes_text(d.groups[i].size)})\n")
+        for j in 0..d.groups[i].files.len() {
+            out.push("  ${if j == 0 { "keep" } else { "copy" }}  ${path_text(d.groups[i].files[j].path, home)}\n")
+        }
+    }
+    if d.groups.len() > top { out.push("...and ${d.groups.len() - top} more groups. Use --top to see them.\n") }
+    if total > 0 { out.push("\n${bytes_text(total)} of extra copies. Nothing was deleted.\n") }
+    push_unreadable(mut out, d.unreadable)
+    out
+}
