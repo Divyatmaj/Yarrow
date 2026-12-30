@@ -40,7 +40,7 @@ enum DuplicateFinder {
                 var byFull: [String: [FoundFile]] = [:]
                 for f in same {
                     if token.isCancelled { break }
-                    if let h = fullHash(f.url) { byFull[h, default: []].append(f) }
+                    if let h = fullHash(f.url, size: size) { byFull[h, default: []].append(f) }
                 }
                 for (h, dupes) in byFull where dupes.count > 1 {
                     groups.append(DuplicateGroup(id: h, size: size, files: dupes))
@@ -50,31 +50,36 @@ enum DuplicateFinder {
         return groups.sorted { $0.wasted > $1.wasted }
     }
 
+    // Both hashes return nil unless every byte they need was read. Hashing the part that was read
+    // could make two different files look identical, and the extra one is selected for the Trash.
+
     static func quickHash(_ url: URL, size: Int64) -> String? {
-        guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
-        defer { try? h.close() }
-        var hasher = SHA256()
-        let chunk = 65_536
-        if let head = try? h.read(upToCount: chunk) { hasher.update(data: head) }
-        if size > Int64(chunk * 2) {
-            try? h.seek(toOffset: UInt64(size) - UInt64(chunk))
-            if let tail = try? h.read(upToCount: chunk) { hasher.update(data: tail) }
-        }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        let chunk: Int64 = 65_536
+        guard size > chunk * 2 else { return hash(url, ranges: [0..<size]) }
+        return hash(url, ranges: [0..<chunk, (size - chunk)..<size])
     }
 
-    static func fullHash(_ url: URL) -> String? {
+    static func fullHash(_ url: URL, size: Int64) -> String? { hash(url, ranges: [0..<size]) }
+
+    private static func hash(_ url: URL, ranges: [Range<Int64>]) -> String? {
         guard let h = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? h.close() }
         var hasher = SHA256()
-        while true {
-            let more: Bool = autoreleasepool {
-                guard let data = try? h.read(upToCount: 1 << 20), !data.isEmpty else { return false }
-                hasher.update(data: data)
-                return true
+        do {
+            for range in ranges {
+                try h.seek(toOffset: UInt64(range.lowerBound))
+                var left = Int(range.count)
+                while left > 0 {
+                    let got = try autoreleasepool {
+                        let data = try h.read(upToCount: min(left, 1 << 20)) ?? Data()
+                        hasher.update(data: data)
+                        return data.count
+                    }
+                    if got == 0 { return nil }  // shorter than it was during the scan
+                    left -= got
+                }
             }
-            if !more { break }
-        }
+        } catch { return nil }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
