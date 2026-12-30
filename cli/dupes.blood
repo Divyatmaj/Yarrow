@@ -1,0 +1,104 @@
+/// Finds byte-identical files in the app's three stages: same size, then a hash of the first and
+/// last 64 KB, then a hash of everything (`DuplicatesModel.swift`).
+namespace yarrow
+
+priv const EDGE: u64 = 65_536
+priv const CHUNK: u64 = 1_048_576
+
+/// Files with the same contents. `files[0]` is the one to keep.
+pub struct Group {
+    pub size: u64
+    pub files: Vec<Found>
+}
+
+pub fn Group.wasted(g: Group) -> u64 { g.size * (g.files.len() - 1) }
+
+pub struct Dupes {
+    pub groups: Vec<Group>
+    pub unreadable: u64
+}
+
+/// Thrown when a file is shorter than it was during the scan.
+@derive(Show)
+pub struct Changed { pub path: str }
+
+priv fn hash_range(fd: std.os.Fd, path: str, from: u64, to: u64, mut h: std.crypto.Sha256, mut buf: std.bytes.Bytes) needs { std.sys.Fs } fails { std.sys.IoError, Changed } {
+    let at = from
+    while at < to {
+        buf.clear()
+        let got = std.sys.Fs.read_at(fd, at, std.num.min(CHUNK, to - at), mut buf)?
+        if got == 0 { fail Changed { path: path.clone() } }
+        h.update(buf)
+        at += got
+    }
+}
+
+/// Hashes `f`, or only its two ends when `whole` is false. A file that can't be read to the end
+/// fails. It must never hash the part that was read, or two broken files could look identical.
+priv fn hash_file(f: Found, whole: bool, mut buf: std.bytes.Bytes) -> str needs { std.sys.Fs } fails { std.sys.IoError, Changed } {
+    let fd = std.sys.Fs.open(f.path, .ReadNonBlockNoFollow)?
+    defer std.sys.Fs.close_quiet(move fd)
+    if std.sys.Fs.size(fd)? != f.size { fail Changed { path: f.path.clone() } }
+    let h = std.crypto.Sha256.new()
+    if whole || f.size <= EDGE * 2 {
+        hash_range(fd, f.path, 0, f.size, mut h, mut buf)?
+    } else {
+        hash_range(fd, f.path, 0, EDGE, mut h, mut buf)?
+        hash_range(fd, f.path, f.size - EDGE, f.size, mut h, mut buf)?
+    }
+    std.enc.hex_32(h.finish())
+}
+
+/// Splits `files` by hash and drops the ones left alone.
+priv fn split(move files: Vec<Found>, whole: bool, mut unreadable: u64, mut buf: std.bytes.Bytes) -> Vec<Vec<Found>> needs { std.sys.Fs } {
+    let by_hash: Map<str, Vec<Found>> = Map.new()
+    for f in move files {
+        let hash: Option<str> = try { .Some(hash_file(f, whole, mut buf)?) } catch { std.sys.IoError { .. } | Changed { .. } => .None }
+        match move hash {
+            .Some(key) => by_hash.push_entry(move key, move f)
+            .None => unreadable += 1
+        }
+    }
+    alike(by_hash.into_entries())
+}
+
+priv fn alike<K>(move entries: Vec<(K, Vec<Found>)>) -> Vec<Vec<Found>> {
+    let out: Vec<Vec<Found>> = []
+    for (_, files) in move entries {
+        if files.len() > 1 { out.push(files) }
+    }
+    out
+}
+
+/// Copies in Downloads and on the Desktop are the ones to lose.
+priv fn penalty(f: Found) -> u64 {
+    if f.path.contains("/Downloads/") { 2 } else if f.path.contains("/Desktop/") { 1 } else { 0 }
+}
+
+/// The file to keep comes first: outside Downloads and Desktop, then the oldest.
+priv fn keep_first(mut files: Vec<Found>) {
+    files.sort_by { a, b =>
+        let by_place = penalty(a).cmp(penalty(b))
+        if by_place != .Equal { return by_place }
+        let by_age = a.modified.cmp(b.modified)
+        if by_age != .Equal { by_age } else { a.path.cmp(b.path) }
+    }
+}
+
+/// The groups of identical files in `files`, the most wasteful first.
+pub fn find_dupes(move files: Vec<Found>) -> Dupes needs { std.sys.Fs } {
+    let by_size: Map<u64, Vec<Found>> = Map.new()
+    for f in move files { by_size.push_entry(f.size, move f) }
+    let out = Dupes { groups: [], unreadable: 0 }
+    let buf = std.bytes.Bytes.with_capacity(CHUNK)
+    for same_size in move alike(by_size.into_entries()) {
+        for same_ends in move split(move same_size, false, mut out.unreadable, mut buf) {
+            for same in move split(move same_ends, true, mut out.unreadable, mut buf) {
+                keep_first(mut same)
+                out.groups.push(Group { size: same[0].size, files: same })
+            }
+        }
+    }
+    out.groups.sort_by { a, b => b.wasted().cmp(a.wasted()) }
+    out
+}
